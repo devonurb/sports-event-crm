@@ -8,7 +8,7 @@ organizadores, produtoras, assessorias, federações e clubes.
 
 ## Estado
 
-Fase 0 — especificação. Nenhum código de aplicação ainda. Os três documentos abaixo são a fundação e devem ser
+Fase 0 — especificação. Nenhum código de aplicação ainda. Os documentos abaixo são a fundação e devem ser
 aprovados antes da Fase 1 (fundação técnica).
 
 | Documento | Conteúdo | Status |
@@ -16,9 +16,10 @@ aprovados antes da Fase 1 (fundação técnica).
 | [PRD](docs/01-PRODUCT/PRD.md) | Requisitos funcionais (RF) e não funcionais (RNF), escopo do MVP, critérios de aceite | Rascunho v0.1 |
 | [Motor de modalidades](docs/02-ARCHITECTURE/SPORTS-ENGINE.md) | Como divisões, categorias, elegibilidade e equipes são configuradas sem código | Rascunho v0.1 |
 | [Modelo de dados](docs/03-DATABASE/DATABASE.md) | Entidades, invariantes, multi-tenancy com RLS, estoque de vagas, ledger | Rascunho v0.1 |
+| [RBAC](docs/05-SECURITY/RBAC.md) | Catálogo de permissões, papéis padrão, acesso por evento e por campo, MFA, quatro olhos, testes | Rascunho v0.1 |
 | [`schema.prisma`](apps/api/prisma/schema.prisma) | Tradução executável do modelo de dados (validado com `prisma validate`) | Rascunho v0.1 |
 
-Próximos documentos (ordem do documento de arquitetura): `RBAC.md`, `API-SPECIFICATION.md`, `SECURITY-LGPD.md`,
+Próximos documentos (ordem do documento de arquitetura): `API-SPECIFICATION.md`, `SECURITY-LGPD.md`,
 `IMPLEMENTATION-ROADMAP.md`.
 
 ## Decisões fechadas

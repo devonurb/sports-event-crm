@@ -109,7 +109,7 @@ Prioridade: **M** = MVP obrigatório, **S** = MVP desejável (pode cair se atras
 | RF06 | Proprietário cria papéis personalizados a partir do catálogo de permissões. | S |
 | RF07 | Um usuário pode pertencer a várias organizações e alternar entre elas (OrganizationSwitcher). | M |
 | RF08 | Login por e-mail e senha, verificação de e-mail, recuperação de senha, sessões revogáveis, histórico de acessos. | M |
-| RF09 | MFA (TOTP) obrigatório para Proprietário, Administrador e Financeiro; opcional para os demais. | M |
+| RF09 | MFA (TOTP) obrigatório para quem tiver qualquer permissão de alta sensibilidade (na prática Proprietário, Administrador e Financeiro), com step-up para ações críticas; opcional para os demais. Ver [RBAC §6](../05-SECURITY/RBAC.md). | M |
 | RF10 | Transferência de propriedade da organização, com confirmação por MFA do proprietário atual. | S |
 
 ### 5.2. Eventos

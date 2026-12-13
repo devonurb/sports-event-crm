@@ -30,6 +30,17 @@ enum OrganizationStatus {
   SUSPENDED
 }
 
+enum PermissionScope {
+  ORGANIZATION
+  EVENT
+}
+
+enum Sensitivity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
 enum MembershipStatus {
   INVITED
   ACTIVE
@@ -226,34 +237,35 @@ enum NotificationStatus {
 
 /// Membros das equipes das organizações e superadmins. Atletas usam AthleteAccount.
 model User {
-  id              String    @id @db.Uuid
-  email           String    @unique
-  emailVerifiedAt DateTime? @map("email_verified_at")
-  passwordHash    String    @map("password_hash") // Argon2id
-  fullName        String    @map("full_name")
-  mfaSecretEnc    Bytes?    @map("mfa_secret_enc")
-  mfaEnabledAt    DateTime? @map("mfa_enabled_at")
-  isSuperadmin    Boolean   @default(false) @map("is_superadmin")
-  lockedUntil     DateTime? @map("locked_until")
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
+  id               String    @id @db.Uuid
+  email            String    @unique
+  emailVerifiedAt  DateTime? @map("email_verified_at")
+  passwordHash     String    @map("password_hash") // Argon2id
+  fullName         String    @map("full_name")
+  mfaSecretEnc     Bytes?    @map("mfa_secret_enc")
+  mfaEnabledAt     DateTime? @map("mfa_enabled_at")
+  mfaRecoveryCodes String[]  @map("mfa_recovery_codes") // hashes, uso único
+  lockedUntil      DateTime? @map("locked_until")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
 
-  memberships Membership[]
-  sessions    Session[]
+  memberships         Membership[]
+  sessions            Session[]
+  platformPermissions UserPlatformPermission[]
 
   @@map("users")
 }
 
 model Session {
-  id          String    @id @db.Uuid
-  userId      String    @map("user_id") @db.Uuid
-  tokenHash   String    @unique @map("token_hash")
-  ip          String?
-  userAgent   String?   @map("user_agent")
-  mfaVerified Boolean   @default(false) @map("mfa_verified")
-  expiresAt   DateTime  @map("expires_at")
-  revokedAt   DateTime? @map("revoked_at")
-  createdAt   DateTime  @default(now()) @map("created_at")
+  id            String    @id @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  tokenHash     String    @unique @map("token_hash")
+  ip            String?
+  userAgent     String?   @map("user_agent")
+  mfaVerifiedAt DateTime? @map("mfa_verified_at")
+  expiresAt     DateTime  @map("expires_at")
+  revokedAt     DateTime? @map("revoked_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id])
 
@@ -301,12 +313,38 @@ model SportTemplate {
 
 /// Catálogo fixo de permissões (ex.: "registrations.refund", "participants.read_health").
 model Permission {
-  key         String @id
+  key         String          @id
   description String
+  scope       PermissionScope
+  sensitivity Sensitivity
+  requiresMfa Boolean         @default(false) @map("requires_mfa") // step-up: MFA verificado há ≤ 10 min
 
   roles RolePermission[]
 
   @@map("permissions")
+}
+
+/// Permissões do painel da plataforma (RBAC §8.2). Não dão acesso a dados de tenant.
+model PlatformPermission {
+  key         String @id
+  description String
+
+  users UserPlatformPermission[]
+
+  @@map("platform_permissions")
+}
+
+model UserPlatformPermission {
+  userId        String   @map("user_id") @db.Uuid
+  permissionKey String   @map("permission_key")
+  grantedById   String   @map("granted_by_id") @db.Uuid
+  grantedAt     DateTime @default(now()) @map("granted_at")
+
+  user       User               @relation(fields: [userId], references: [id])
+  permission PlatformPermission @relation(fields: [permissionKey], references: [key])
+
+  @@id([userId, permissionKey])
+  @@map("user_platform_permissions")
 }
 
 /// Webhooks recebidos do gateway. Sem tenant: a organização é resolvida pelo pagamento.
@@ -330,23 +368,24 @@ model PaymentProviderEvent {
 // ───────────────────────── Organização ─────────────────────────
 
 model Organization {
-  id                    String             @id @db.Uuid
-  type                  OrganizationType
-  legalName             String             @map("legal_name")
-  tradeName             String             @map("trade_name")
-  documentEnc           Bytes              @map("document_enc") // CPF/CNPJ criptografado
-  documentHash          String             @unique @map("document_hash") // HMAC para unicidade
-  codePrefix            String             @unique @map("code_prefix")
-  contactEmail          String             @map("contact_email")
-  contactPhone          String?            @map("contact_phone")
-  address               Json?
-  logoKey               String?            @map("logo_key")
-  status                OrganizationStatus @default(PENDING_VERIFICATION)
-  verifiedAt            DateTime?          @map("verified_at")
-  platformFeeBps        Int                @default(0) @map("platform_fee_bps") // 1 bps = 0,01%
-  platformFeeFixedCents BigInt             @default(0) @map("platform_fee_fixed_cents")
-  createdAt             DateTime           @default(now()) @map("created_at")
-  updatedAt             DateTime           @updatedAt @map("updated_at")
+  id                           String             @id @db.Uuid
+  type                         OrganizationType
+  legalName                    String             @map("legal_name")
+  tradeName                    String             @map("trade_name")
+  documentEnc                  Bytes              @map("document_enc") // CPF/CNPJ criptografado
+  documentHash                 String             @unique @map("document_hash") // HMAC para unicidade
+  codePrefix                   String             @unique @map("code_prefix")
+  contactEmail                 String             @map("contact_email")
+  contactPhone                 String?            @map("contact_phone")
+  address                      Json?
+  logoKey                      String?            @map("logo_key")
+  status                       OrganizationStatus @default(PENDING_VERIFICATION)
+  verifiedAt                   DateTime?          @map("verified_at")
+  platformFeeBps               Int                @default(0) @map("platform_fee_bps") // 1 bps = 0,01%
+  platformFeeFixedCents        BigInt             @default(0) @map("platform_fee_fixed_cents")
+  refundDualApprovalAboveCents BigInt?            @map("refund_dual_approval_above_cents") // nulo = desligado (RBAC §7)
+  createdAt                    DateTime           @default(now()) @map("created_at")
+  updatedAt                    DateTime           @updatedAt @map("updated_at")
 
   memberships  Membership[]
   roles        Role[]
@@ -386,16 +425,17 @@ model RolePermission {
 }
 
 model Membership {
-  id              String           @id @db.Uuid
-  organizationId  String           @map("organization_id") @db.Uuid
-  userId          String?          @map("user_id") @db.Uuid // nulo enquanto convite pendente
-  roleId          String           @map("role_id") @db.Uuid
-  invitedEmail    String           @map("invited_email")
-  inviteTokenHash String?          @unique @map("invite_token_hash")
-  inviteExpiresAt DateTime?        @map("invite_expires_at")
-  status          MembershipStatus @default(INVITED)
-  allEvents       Boolean          @default(true) @map("all_events") // false = restrito a membership_events
-  createdAt       DateTime         @default(now()) @map("created_at")
+  id                 String           @id @db.Uuid
+  organizationId     String           @map("organization_id") @db.Uuid
+  userId             String?          @map("user_id") @db.Uuid // nulo enquanto convite pendente
+  roleId             String           @map("role_id") @db.Uuid
+  invitedEmail       String           @map("invited_email")
+  inviteTokenHash    String?          @unique @map("invite_token_hash")
+  inviteExpiresAt    DateTime?        @map("invite_expires_at")
+  status             MembershipStatus @default(INVITED)
+  allEvents          Boolean          @default(true) @map("all_events") // false = restrito a membership_events
+  permissionsVersion Int              @default(1) @map("permissions_version") // invalida o cache de permissões
+  createdAt          DateTime         @default(now()) @map("created_at")
 
   organization Organization      @relation(fields: [organizationId], references: [id])
   user         User?             @relation(fields: [userId], references: [id])
