@@ -1,0 +1,1120 @@
+// Sports Event CRM — schema do banco (MVP).
+// Regras e motivos: docs/03-DATABASE/DATABASE.md
+//
+// Itens que o Prisma não expressa e vivem em SQL nas migrações:
+//   - RLS (ENABLE + FORCE + policy tenant_isolation) em toda tabela com organization_id
+//   - CHECK de capacidade em inventory e trigger de soma zero em ledger_entries
+//   - índices parciais (reservas ativas, pagamento aprovado único, document_hash) e trigram de nome
+//   - REVOKE UPDATE/DELETE nas tabelas somente-inserção
+// Ids: UUID v7 gerados pela aplicação.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum OrganizationType {
+  INDIVIDUAL // pessoa física
+  COMPANY // pessoa jurídica
+}
+
+enum OrganizationStatus {
+  PENDING_VERIFICATION
+  VERIFIED
+  SUSPENDED
+}
+
+enum MembershipStatus {
+  INVITED
+  ACTIVE
+  REVOKED
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  ARCHIVED
+}
+
+enum EntryType {
+  INDIVIDUAL
+  TEAM
+}
+
+enum AgeReference {
+  EVENT_DATE
+  YEAR_END
+  FIXED_DATE
+}
+
+enum CategoryKind {
+  ENTRY
+  CLASSIFICATION
+}
+
+enum DataClass {
+  COMMON
+  SENSITIVE
+  HEALTH
+}
+
+enum FieldType {
+  TEXT
+  NUMBER
+  DECIMAL
+  DATE
+  SELECT
+  MULTI_SELECT
+  BOOLEAN
+  FILE
+}
+
+enum InventoryScope {
+  EVENT
+  DIVISION
+  CATEGORY
+  BATCH
+}
+
+enum CouponType {
+  PERCENT
+  FIXED
+}
+
+enum OrderStatus {
+  OPEN
+  PAID
+  EXPIRED
+  CANCELLED
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+
+enum ReservationStatus {
+  ACTIVE
+  CONVERTED
+  RELEASED
+  EXPIRED
+}
+
+enum PaymentMethod {
+  PIX
+  CREDIT_CARD
+  FREE
+  COURTESY
+  MANUAL
+}
+
+enum PaymentStatus {
+  CREATED
+  PENDING
+  APPROVED
+  APPROVED_DUPLICATE
+  FAILED
+  EXPIRED
+  REFUNDED
+  PARTIALLY_REFUNDED
+  CHARGEBACK
+}
+
+enum RefundStatus {
+  REQUESTED
+  PROCESSING
+  SUCCEEDED
+  FAILED
+}
+
+enum RegistrationStatus {
+  PENDING
+  CONFIRMED
+  EXPIRED
+  WAITLISTED
+  CANCELLED
+  REFUND_PENDING
+  REFUNDED
+  TRANSFERRED
+}
+
+enum RegistrationOrigin {
+  PUBLIC
+  MANUAL
+  IMPORT
+  TRANSFER
+  COURTESY
+}
+
+enum HolderRole {
+  ATHLETE
+  CAPTAIN
+  STAFF
+}
+
+enum AssignedBy {
+  SYSTEM
+  PARTICIPANT
+  STAFF
+}
+
+enum DocumentKind {
+  REGULATION
+  LIABILITY_WAIVER
+  MINOR_AUTHORIZATION
+  PRIVACY_POLICY
+  OTHER
+}
+
+enum LegalBasis {
+  CONSENT
+  CONTRACT
+  LEGAL_OBLIGATION
+  LEGITIMATE_INTEREST
+  HEALTH_PROTECTION
+}
+
+enum ProviderEventStatus {
+  RECEIVED
+  PROCESSED
+  IGNORED
+  FAILED
+}
+
+enum LedgerSource {
+  PAYMENT
+  REFUND
+  CHARGEBACK
+  PAYOUT
+  ADJUSTMENT
+}
+
+enum DsrType {
+  ACCESS
+  CORRECTION
+  DELETION
+  PORTABILITY
+  CONSENT_REVOCATION
+}
+
+enum DsrStatus {
+  OPEN
+  IN_PROGRESS
+  DONE
+  REJECTED
+}
+
+enum NotificationChannel {
+  EMAIL
+  WHATSAPP
+  IN_APP
+}
+
+enum NotificationStatus {
+  QUEUED
+  SENT
+  FAILED
+}
+
+// ───────────────────────── Plataforma ─────────────────────────
+
+/// Membros das equipes das organizações e superadmins. Atletas usam AthleteAccount.
+model User {
+  id              String    @id @db.Uuid
+  email           String    @unique
+  emailVerifiedAt DateTime? @map("email_verified_at")
+  passwordHash    String    @map("password_hash") // Argon2id
+  fullName        String    @map("full_name")
+  mfaSecretEnc    Bytes?    @map("mfa_secret_enc")
+  mfaEnabledAt    DateTime? @map("mfa_enabled_at")
+  isSuperadmin    Boolean   @default(false) @map("is_superadmin")
+  lockedUntil     DateTime? @map("locked_until")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  memberships Membership[]
+  sessions    Session[]
+
+  @@map("users")
+}
+
+model Session {
+  id          String    @id @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  tokenHash   String    @unique @map("token_hash")
+  ip          String?
+  userAgent   String?   @map("user_agent")
+  mfaVerified Boolean   @default(false) @map("mfa_verified")
+  expiresAt   DateTime  @map("expires_at")
+  revokedAt   DateTime? @map("revoked_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+/// Login global do portal do atleta. Não concede acesso a dados de nenhuma organização.
+model AthleteAccount {
+  id              String    @id @db.Uuid
+  email           String    @unique
+  emailVerifiedAt DateTime? @map("email_verified_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  participants Participant[]
+
+  @@map("athlete_accounts")
+}
+
+model Sport {
+  id       String  @id @db.Uuid
+  slug     String  @unique
+  name     String
+  isActive Boolean @default(true) @map("is_active")
+
+  templates SportTemplate[]
+  events    Event[]
+
+  @@map("sports")
+}
+
+model SportTemplate {
+  id         String @id @db.Uuid
+  sportId    String @map("sport_id") @db.Uuid
+  key        String
+  version    Int
+  name       String
+  definition Json // ver SPORTS-ENGINE §9
+
+  sport Sport @relation(fields: [sportId], references: [id])
+
+  @@unique([sportId, key, version])
+  @@map("sport_templates")
+}
+
+/// Catálogo fixo de permissões (ex.: "registrations.refund", "participants.read_health").
+model Permission {
+  key         String @id
+  description String
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+/// Webhooks recebidos do gateway. Sem tenant: a organização é resolvida pelo pagamento.
+model PaymentProviderEvent {
+  id              String              @id @db.Uuid
+  provider        String
+  providerEventId String              @map("provider_event_id")
+  eventType       String              @map("event_type")
+  payload         Json
+  status          ProviderEventStatus @default(RECEIVED)
+  attempts        Int                 @default(0)
+  lastError       String?             @map("last_error")
+  receivedAt      DateTime            @default(now()) @map("received_at")
+  processedAt     DateTime?           @map("processed_at")
+
+  @@unique([provider, providerEventId])
+  @@index([status, receivedAt])
+  @@map("payment_provider_events")
+}
+
+// ───────────────────────── Organização ─────────────────────────
+
+model Organization {
+  id                    String             @id @db.Uuid
+  type                  OrganizationType
+  legalName             String             @map("legal_name")
+  tradeName             String             @map("trade_name")
+  documentEnc           Bytes              @map("document_enc") // CPF/CNPJ criptografado
+  documentHash          String             @unique @map("document_hash") // HMAC para unicidade
+  codePrefix            String             @unique @map("code_prefix")
+  contactEmail          String             @map("contact_email")
+  contactPhone          String?            @map("contact_phone")
+  address               Json?
+  logoKey               String?            @map("logo_key")
+  status                OrganizationStatus @default(PENDING_VERIFICATION)
+  verifiedAt            DateTime?          @map("verified_at")
+  platformFeeBps        Int                @default(0) @map("platform_fee_bps") // 1 bps = 0,01%
+  platformFeeFixedCents BigInt             @default(0) @map("platform_fee_fixed_cents")
+  createdAt             DateTime           @default(now()) @map("created_at")
+  updatedAt             DateTime           @updatedAt @map("updated_at")
+
+  memberships  Membership[]
+  roles        Role[]
+  events       Event[]
+  participants Participant[]
+  orders       Order[]
+
+  @@map("organizations")
+}
+
+model Role {
+  id             String   @id @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  key            String // owner, admin, finance, event_manager, support, checkin, marketing, ou personalizado
+  name           String
+  isSystem       Boolean  @default(false) @map("is_system")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  organization Organization     @relation(fields: [organizationId], references: [id])
+  permissions  RolePermission[]
+  memberships  Membership[]
+
+  @@unique([organizationId, key])
+  @@map("roles")
+}
+
+model RolePermission {
+  organizationId String @map("organization_id") @db.Uuid
+  roleId         String @map("role_id") @db.Uuid
+  permissionKey  String @map("permission_key")
+
+  role       Role       @relation(fields: [roleId], references: [id])
+  permission Permission @relation(fields: [permissionKey], references: [key])
+
+  @@id([roleId, permissionKey])
+  @@map("role_permissions")
+}
+
+model Membership {
+  id              String           @id @db.Uuid
+  organizationId  String           @map("organization_id") @db.Uuid
+  userId          String?          @map("user_id") @db.Uuid // nulo enquanto convite pendente
+  roleId          String           @map("role_id") @db.Uuid
+  invitedEmail    String           @map("invited_email")
+  inviteTokenHash String?          @unique @map("invite_token_hash")
+  inviteExpiresAt DateTime?        @map("invite_expires_at")
+  status          MembershipStatus @default(INVITED)
+  allEvents       Boolean          @default(true) @map("all_events") // false = restrito a membership_events
+  createdAt       DateTime         @default(now()) @map("created_at")
+
+  organization Organization      @relation(fields: [organizationId], references: [id])
+  user         User?             @relation(fields: [userId], references: [id])
+  role         Role              @relation(fields: [roleId], references: [id])
+  events       MembershipEvent[]
+
+  @@unique([organizationId, userId])
+  @@map("memberships")
+}
+
+model MembershipEvent {
+  organizationId String @map("organization_id") @db.Uuid
+  membershipId   String @map("membership_id") @db.Uuid
+  eventId        String @map("event_id") @db.Uuid
+
+  membership Membership @relation(fields: [membershipId], references: [id])
+  event      Event      @relation(fields: [eventId], references: [id])
+
+  @@id([membershipId, eventId])
+  @@map("membership_events")
+}
+
+// ───────────────────────── Eventos ─────────────────────────
+
+model Event {
+  id                     String      @id @db.Uuid
+  organizationId         String      @map("organization_id") @db.Uuid
+  sportId                String      @map("sport_id") @db.Uuid
+  slug                   String      @unique
+  codePrefix             String      @map("code_prefix") // ex.: CDC27
+  name                   String
+  description            String?
+  bannerKey              String?     @map("banner_key")
+  status                 EventStatus @default(DRAFT)
+  timezone               String      @default("America/Sao_Paulo")
+  startsAt               DateTime    @map("starts_at")
+  endsAt                 DateTime?   @map("ends_at")
+  venue                  Json // nome, endereço, coordenadas
+  registrationOpensAt    DateTime    @map("registration_opens_at")
+  registrationClosesAt   DateTime    @map("registration_closes_at")
+  registrationPaused     Boolean     @default(false) @map("registration_paused")
+  reservationMinutesPix  Int         @default(30) @map("reservation_minutes_pix")
+  reservationMinutesCard Int         @default(15) @map("reservation_minutes_card")
+  policies               Json        @default("{}") // cancelamento, transferência, troca de categoria
+  passServiceFeeToBuyer  Boolean     @default(false) @map("pass_service_fee_to_buyer")
+  publishedAt            DateTime?   @map("published_at")
+  cancelledAt            DateTime?   @map("cancelled_at")
+  createdAt              DateTime    @default(now()) @map("created_at")
+  updatedAt              DateTime    @updatedAt @map("updated_at")
+
+  organization  Organization      @relation(fields: [organizationId], references: [id])
+  sport         Sport             @relation(fields: [sportId], references: [id])
+  divisions     Division[]
+  formFields    FormField[]
+  coupons       Coupon[]
+  documents     EventDocument[]
+  registrations Registration[]
+  inventory     Inventory[]
+  counter       EventCounter?
+  memberships   MembershipEvent[]
+
+  @@unique([organizationId, codePrefix])
+  @@index([organizationId, status])
+  @@map("events")
+}
+
+/// Sequência por evento para códigos de inscrição (DATABASE §9).
+model EventCounter {
+  eventId        String @id @map("event_id") @db.Uuid
+  organizationId String @map("organization_id") @db.Uuid
+  nextValue      Int    @map("next_value")
+
+  event Event @relation(fields: [eventId], references: [id])
+
+  @@map("event_counters")
+}
+
+model FormField {
+  id             String    @id @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  eventId        String    @map("event_id") @db.Uuid
+  divisionId     String?   @map("division_id") @db.Uuid // nulo = todo o evento
+  key            String
+  label          String
+  type           FieldType
+  options        Json?
+  required       Boolean   @default(false)
+  dataClass      DataClass @default(COMMON) @map("data_class")
+  purpose        String // finalidade exibida ao participante (LGPD)
+  usableInRules  Boolean   @default(false) @map("usable_in_rules")
+  sortOrder      Int       @default(0) @map("sort_order")
+  archivedAt     DateTime? @map("archived_at")
+
+  event    Event                @relation(fields: [eventId], references: [id])
+  division Division?            @relation(fields: [divisionId], references: [id])
+  answers  RegistrationAnswer[]
+
+  @@unique([eventId, key])
+  @@map("form_fields")
+}
+
+model Division {
+  id               String    @id @db.Uuid
+  organizationId   String    @map("organization_id") @db.Uuid
+  eventId          String    @map("event_id") @db.Uuid
+  name             String
+  entryType        EntryType @map("entry_type")
+  sortOrder        Int       @default(0) @map("sort_order")
+  currentVersionId String?   @unique @map("current_version_id") @db.Uuid
+  archivedAt       DateTime? @map("archived_at")
+
+  event          Event             @relation(fields: [eventId], references: [id])
+  currentVersion DivisionVersion?  @relation("DivisionCurrentVersion", fields: [currentVersionId], references: [id])
+  versions       DivisionVersion[] @relation("DivisionVersions")
+  categories     Category[]
+  batches        Batch[]
+  formFields     FormField[]
+  registrations  Registration[]
+
+  @@index([eventId])
+  @@map("divisions")
+}
+
+/// Imutável depois de usada por uma inscrição.
+model DivisionVersion {
+  id               String       @id @db.Uuid
+  organizationId   String       @map("organization_id") @db.Uuid
+  divisionId       String       @map("division_id") @db.Uuid
+  version          Int
+  eligibility      Json? // Rule (SPORTS-ENGINE §5)
+  teamConfig       Json?        @map("team_config") // min/max, memberRule, teamRule, staffRoles, membersDeadline
+  ageReference     AgeReference @default(EVENT_DATE) @map("age_reference")
+  ageReferenceDate DateTime?    @map("age_reference_date") @db.Date
+  createdAt        DateTime     @default(now()) @map("created_at")
+
+  division      Division       @relation("DivisionVersions", fields: [divisionId], references: [id])
+  currentOf     Division?      @relation("DivisionCurrentVersion")
+  registrations Registration[]
+
+  @@unique([divisionId, version])
+  @@map("division_versions")
+}
+
+model Category {
+  id                  String       @id @db.Uuid
+  organizationId      String       @map("organization_id") @db.Uuid
+  divisionId          String       @map("division_id") @db.Uuid
+  kind                CategoryKind
+  classificationGroup String?      @map("classification_group") // obrigatório quando CLASSIFICATION
+  name                String
+  sortOrder           Int          @default(0) @map("sort_order")
+  currentVersionId    String?      @unique @map("current_version_id") @db.Uuid
+  archivedAt          DateTime?    @map("archived_at")
+
+  division       Division          @relation(fields: [divisionId], references: [id])
+  currentVersion CategoryVersion?  @relation("CategoryCurrentVersion", fields: [currentVersionId], references: [id])
+  versions       CategoryVersion[] @relation("CategoryVersions")
+
+  @@index([divisionId])
+  @@map("categories")
+}
+
+/// Imutável depois de usada por uma inscrição.
+model CategoryVersion {
+  id                 String   @id @db.Uuid
+  organizationId     String   @map("organization_id") @db.Uuid
+  categoryId         String   @map("category_id") @db.Uuid
+  version            Int
+  eligibility        Json? // Rule ou TeamRule
+  priceOverrideCents BigInt?  @map("price_override_cents")
+  capacity           Int?
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  category      Category               @relation("CategoryVersions", fields: [categoryId], references: [id])
+  currentOf     Category?              @relation("CategoryCurrentVersion")
+  registrations RegistrationCategory[]
+
+  @@unique([categoryId, version])
+  @@map("category_versions")
+}
+
+model Batch {
+  id             String    @id @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  divisionId     String    @map("division_id") @db.Uuid
+  name           String
+  priceCents     BigInt    @map("price_cents")
+  currency       String    @default("BRL") @db.Char(3)
+  startsAt       DateTime? @map("starts_at")
+  endsAt         DateTime? @map("ends_at")
+  quantity       Int? // limite do lote; o saldo fica em inventory
+  sortOrder      Int       @default(0) @map("sort_order")
+  active         Boolean   @default(true)
+
+  division   Division    @relation(fields: [divisionId], references: [id])
+  orderItems OrderItem[]
+
+  @@index([divisionId, sortOrder])
+  @@map("batches")
+}
+
+/// Contadores de vagas. CHECK (capacity IS NULL OR reserved + sold <= capacity) na migração.
+model Inventory {
+  id             String         @id @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  eventId        String         @map("event_id") @db.Uuid
+  scope          InventoryScope
+  scopeId        String         @map("scope_id") @db.Uuid
+  capacity       Int?
+  reserved       Int            @default(0)
+  sold           Int            @default(0)
+
+  event        Event         @relation(fields: [eventId], references: [id])
+  reservations Reservation[]
+
+  @@unique([scope, scopeId])
+  @@index([eventId])
+  @@map("inventory")
+}
+
+model Coupon {
+  id               String     @id @db.Uuid
+  organizationId   String     @map("organization_id") @db.Uuid
+  eventId          String     @map("event_id") @db.Uuid
+  code             String
+  type             CouponType
+  value            BigInt // PERCENT: bps (1000 = 10%); FIXED: centavos
+  maxUses          Int?       @map("max_uses")
+  maxUsesPerPerson Int?       @map("max_uses_per_person")
+  usedCount        Int        @default(0) @map("used_count")
+  minOrderCents    BigInt?    @map("min_order_cents")
+  divisionIds      String[]   @map("division_ids") @db.Uuid // vazio = todas
+  startsAt         DateTime?  @map("starts_at")
+  endsAt           DateTime?  @map("ends_at")
+  active           Boolean    @default(true)
+  createdAt        DateTime   @default(now()) @map("created_at")
+
+  event      Event       @relation(fields: [eventId], references: [id])
+  orderItems OrderItem[]
+
+  @@unique([eventId, code])
+  @@map("coupons")
+}
+
+model EventDocument {
+  id               String       @id @db.Uuid
+  organizationId   String       @map("organization_id") @db.Uuid
+  eventId          String?      @map("event_id") @db.Uuid // nulo = documento da organização
+  kind             DocumentKind
+  title            String
+  currentVersionId String?      @unique @map("current_version_id") @db.Uuid
+
+  event          Event?            @relation(fields: [eventId], references: [id])
+  currentVersion DocumentVersion?  @relation("DocumentCurrentVersion", fields: [currentVersionId], references: [id])
+  versions       DocumentVersion[] @relation("DocumentVersions")
+
+  @@map("event_documents")
+}
+
+/// Somente-inserção.
+model DocumentVersion {
+  id             String   @id @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  documentId     String   @map("document_id") @db.Uuid
+  version        Int
+  contentHash    String   @map("content_hash") // SHA-256 do conteúdo apresentado
+  storageKey     String?  @map("storage_key")
+  bodyMarkdown   String?  @map("body_markdown")
+  publishedAt    DateTime @default(now()) @map("published_at")
+
+  document  EventDocument   @relation("DocumentVersions", fields: [documentId], references: [id])
+  currentOf EventDocument?  @relation("DocumentCurrentVersion")
+  consents  ConsentRecord[]
+
+  @@unique([documentId, version])
+  @@map("document_versions")
+}
+
+// ───────────────────────── Participantes ─────────────────────────
+
+/// Pessoa dentro de uma organização. Dados pessoais concentrados aqui (anonimização localizada).
+model Participant {
+  id               String    @id @db.Uuid
+  organizationId   String    @map("organization_id") @db.Uuid
+  athleteAccountId String?   @map("athlete_account_id") @db.Uuid
+  fullName         String    @map("full_name")
+  socialName       String?   @map("social_name")
+  email            String?
+  phone            String?
+  birthDate        DateTime  @map("birth_date") @db.Date
+  sportSex         String?   @map("sport_sex") // valores definidos pelo regulamento
+  documentType     String    @map("document_type") // CPF, PASSPORT, ...
+  documentEnc      Bytes?    @map("document_enc")
+  documentHash     String?   @map("document_hash") // HMAC; único parcial por organização na migração
+  isPcd            Boolean   @default(false) @map("is_pcd")
+  address          Json?
+  anonymizedAt     DateTime? @map("anonymized_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  organization      Organization          @relation(fields: [organizationId], references: [id])
+  athleteAccount    AthleteAccount?       @relation(fields: [athleteAccountId], references: [id])
+  holdings          RegistrationHolder[]
+  documents         ParticipantDocument[]
+  consentsAsSubject ConsentRecord[]       @relation("ConsentSubject")
+  consentsGranted   ConsentRecord[]       @relation("ConsentGrantor")
+  guardianOf        Guardianship[]        @relation("Guardian")
+  guardedBy         Guardianship[]        @relation("Minor")
+
+  @@index([organizationId, email])
+  @@index([athleteAccountId])
+  @@map("participants")
+}
+
+model Guardianship {
+  id                    String   @id @db.Uuid
+  organizationId        String   @map("organization_id") @db.Uuid
+  guardianParticipantId String   @map("guardian_participant_id") @db.Uuid
+  minorParticipantId    String   @map("minor_participant_id") @db.Uuid
+  relationship          String // mãe, pai, tutor legal...
+  declaredAt            DateTime @default(now()) @map("declared_at")
+
+  guardian Participant @relation("Guardian", fields: [guardianParticipantId], references: [id])
+  minor    Participant @relation("Minor", fields: [minorParticipantId], references: [id])
+
+  @@unique([guardianParticipantId, minorParticipantId])
+  @@map("guardianships")
+}
+
+/// Uploads privados (ex.: atestado). Acesso por URL assinada curta e auditado.
+model ParticipantDocument {
+  id             String    @id @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  participantId  String    @map("participant_id") @db.Uuid
+  registrationId String?   @map("registration_id") @db.Uuid
+  kind           String
+  dataClass      DataClass @default(HEALTH) @map("data_class")
+  storageKey     String    @map("storage_key")
+  mimeType       String    @map("mime_type")
+  sizeBytes      Int       @map("size_bytes")
+  scanStatus     String    @default("PENDING") @map("scan_status")
+  validUntil     DateTime? @map("valid_until") @db.Date
+  retainUntil    DateTime  @map("retain_until")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  participant Participant @relation(fields: [participantId], references: [id])
+
+  @@index([participantId])
+  @@map("participant_documents")
+}
+
+// ───────────────────────── Pedidos e pagamentos ─────────────────────────
+
+model Order {
+  id                 String      @id @db.Uuid
+  organizationId     String      @map("organization_id") @db.Uuid
+  eventId            String      @map("event_id") @db.Uuid
+  buyerParticipantId String      @map("buyer_participant_id") @db.Uuid
+  publicToken        String      @unique @map("public_token")
+  idempotencyKey     String      @map("idempotency_key")
+  status             OrderStatus @default(OPEN)
+  subtotalCents      BigInt      @map("subtotal_cents")
+  discountCents      BigInt      @default(0) @map("discount_cents")
+  serviceFeeCents    BigInt      @default(0) @map("service_fee_cents")
+  totalCents         BigInt      @map("total_cents")
+  currency           String      @default("BRL") @db.Char(3)
+  expiresAt          DateTime    @map("expires_at")
+  paidAt             DateTime?   @map("paid_at")
+  createdAt          DateTime    @default(now()) @map("created_at")
+  updatedAt          DateTime    @updatedAt @map("updated_at")
+
+  organization Organization  @relation(fields: [organizationId], references: [id])
+  items        OrderItem[]
+  reservations Reservation[]
+  payments     Payment[]
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, eventId, status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id              String  @id @db.Uuid
+  organizationId  String  @map("organization_id") @db.Uuid
+  orderId         String  @map("order_id") @db.Uuid
+  registrationId  String  @unique @map("registration_id") @db.Uuid
+  batchId         String? @map("batch_id") @db.Uuid
+  couponId        String? @map("coupon_id") @db.Uuid
+  unitPriceCents  BigInt  @map("unit_price_cents")
+  discountCents   BigInt  @default(0) @map("discount_cents")
+  serviceFeeCents BigInt  @default(0) @map("service_fee_cents")
+  totalCents      BigInt  @map("total_cents")
+  refundedCents   BigInt  @default(0) @map("refunded_cents")
+
+  order        Order        @relation(fields: [orderId], references: [id])
+  registration Registration @relation(fields: [registrationId], references: [id])
+  batch        Batch?       @relation(fields: [batchId], references: [id])
+  coupon       Coupon?      @relation(fields: [couponId], references: [id])
+  refunds      Refund[]
+
+  @@map("order_items")
+}
+
+/// Índice parcial (expires_at) WHERE status = 'ACTIVE' na migração.
+model Reservation {
+  id             String            @id @db.Uuid
+  organizationId String            @map("organization_id") @db.Uuid
+  orderId        String            @map("order_id") @db.Uuid
+  inventoryId    String            @map("inventory_id") @db.Uuid
+  quantity       Int
+  status         ReservationStatus @default(ACTIVE)
+  expiresAt      DateTime          @map("expires_at")
+  resolvedAt     DateTime?         @map("resolved_at")
+  createdAt      DateTime          @default(now()) @map("created_at")
+
+  order     Order     @relation(fields: [orderId], references: [id])
+  inventory Inventory @relation(fields: [inventoryId], references: [id])
+
+  @@index([orderId])
+  @@map("reservations")
+}
+
+/// Índice único parcial (order_id) WHERE status = 'APPROVED' na migração.
+model Payment {
+  id                   String        @id @db.Uuid
+  organizationId       String        @map("organization_id") @db.Uuid
+  orderId              String        @map("order_id") @db.Uuid
+  provider             String
+  providerPaymentId    String?       @map("provider_payment_id")
+  method               PaymentMethod
+  status               PaymentStatus @default(CREATED)
+  amountCents          BigInt        @map("amount_cents")
+  gatewayFeeCents      BigInt?       @map("gateway_fee_cents")
+  currency             String        @default("BRL") @db.Char(3)
+  pixCopyPaste         String?       @map("pix_copy_paste")
+  expiresAt            DateTime?     @map("expires_at")
+  approvedAt           DateTime?     @map("approved_at")
+  settledAt            DateTime?     @map("settled_at")
+  expectedSettlementAt DateTime?     @map("expected_settlement_at")
+  createdAt            DateTime      @default(now()) @map("created_at")
+  updatedAt            DateTime      @updatedAt @map("updated_at")
+
+  order   Order    @relation(fields: [orderId], references: [id])
+  refunds Refund[]
+
+  @@unique([provider, providerPaymentId])
+  @@index([orderId])
+  @@map("payments")
+}
+
+model Refund {
+  id               String       @id @db.Uuid
+  organizationId   String       @map("organization_id") @db.Uuid
+  paymentId        String       @map("payment_id") @db.Uuid
+  orderItemId      String?      @map("order_item_id") @db.Uuid
+  providerRefundId String?      @map("provider_refund_id")
+  amountCents      BigInt       @map("amount_cents")
+  reason           String
+  automatic        Boolean      @default(false) // ex.: aprovado após reserva expirada sem vaga
+  status           RefundStatus @default(REQUESTED)
+  requestedById    String?      @map("requested_by_id") @db.Uuid
+  approvedById     String?      @map("approved_by_id") @db.Uuid
+  createdAt        DateTime     @default(now()) @map("created_at")
+  completedAt      DateTime?    @map("completed_at")
+
+  payment   Payment    @relation(fields: [paymentId], references: [id])
+  orderItem OrderItem? @relation(fields: [orderItemId], references: [id])
+
+  @@index([paymentId])
+  @@map("refunds")
+}
+
+/// Somente-inserção. Soma zero por transaction_id (trigger diferida na migração).
+model LedgerEntry {
+  id             String       @id @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  eventId        String?      @map("event_id") @db.Uuid
+  transactionId  String       @map("transaction_id") @db.Uuid
+  account        String
+  amountCents    BigInt       @map("amount_cents") // + débito, − crédito
+  currency       String       @default("BRL") @db.Char(3)
+  sourceType     LedgerSource @map("source_type")
+  sourceId       String       @map("source_id") @db.Uuid
+  memo           String?
+  occurredAt     DateTime     @map("occurred_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  @@index([organizationId, eventId, account])
+  @@index([transactionId])
+  @@map("ledger_entries")
+}
+
+// ───────────────────────── Inscrições ─────────────────────────
+
+model Registration {
+  id                String             @id @db.Uuid
+  organizationId    String             @map("organization_id") @db.Uuid
+  eventId           String             @map("event_id") @db.Uuid
+  divisionId        String             @map("division_id") @db.Uuid
+  divisionVersionId String             @map("division_version_id") @db.Uuid
+  code              String
+  checkinToken      String             @unique @map("checkin_token")
+  status            RegistrationStatus @default(PENDING)
+  origin            RegistrationOrigin @default(PUBLIC)
+  teamName          String?            @map("team_name")
+  bibNumber         String?            @map("bib_number")
+  factsSnapshot     Json               @map("facts_snapshot") // fatos usados na elegibilidade
+  transferredFromId String?            @unique @map("transferred_from_id") @db.Uuid
+  confirmedAt       DateTime?          @map("confirmed_at")
+  cancelledAt       DateTime?          @map("cancelled_at")
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+
+  event           Event                       @relation(fields: [eventId], references: [id])
+  division        Division                    @relation(fields: [divisionId], references: [id])
+  divisionVersion DivisionVersion             @relation(fields: [divisionVersionId], references: [id])
+  transferredFrom Registration?               @relation("Transfer", fields: [transferredFromId], references: [id])
+  transferredTo   Registration?               @relation("Transfer")
+  orderItem       OrderItem?
+  holders         RegistrationHolder[]
+  categories      RegistrationCategory[]
+  answers         RegistrationAnswer[]
+  statusHistory   RegistrationStatusHistory[]
+  checkins        Checkin[]
+
+  @@unique([eventId, code])
+  @@unique([eventId, bibNumber])
+  @@index([organizationId, eventId, status])
+  @@map("registrations")
+}
+
+model RegistrationHolder {
+  id             String     @id @db.Uuid
+  organizationId String     @map("organization_id") @db.Uuid
+  registrationId String     @map("registration_id") @db.Uuid
+  participantId  String     @map("participant_id") @db.Uuid
+  role           HolderRole @default(ATHLETE)
+  staffRole      String?    @map("staff_role")
+  addedAt        DateTime   @default(now()) @map("added_at")
+  removedAt      DateTime?  @map("removed_at")
+
+  registration Registration @relation(fields: [registrationId], references: [id])
+  participant  Participant  @relation(fields: [participantId], references: [id])
+
+  @@index([registrationId])
+  @@index([participantId])
+  @@map("registration_holders")
+}
+
+/// Único por (registration_id, classification_group) quando CLASSIFICATION — índice na migração.
+model RegistrationCategory {
+  id                  String     @id @db.Uuid
+  organizationId      String     @map("organization_id") @db.Uuid
+  registrationId      String     @map("registration_id") @db.Uuid
+  categoryVersionId   String     @map("category_version_id") @db.Uuid
+  classificationGroup String?    @map("classification_group")
+  assignedBy          AssignedBy @map("assigned_by")
+  assignedAt          DateTime   @default(now()) @map("assigned_at")
+  supersededAt        DateTime?  @map("superseded_at")
+
+  registration    Registration    @relation(fields: [registrationId], references: [id])
+  categoryVersion CategoryVersion @relation(fields: [categoryVersionId], references: [id])
+
+  @@index([registrationId])
+  @@map("registration_categories")
+}
+
+model RegistrationAnswer {
+  id             String @id @db.Uuid
+  organizationId String @map("organization_id") @db.Uuid
+  registrationId String @map("registration_id") @db.Uuid
+  participantId  String @map("participant_id") @db.Uuid
+  formFieldId    String @map("form_field_id") @db.Uuid
+  value          Json? // COMMON / SENSITIVE
+  valueEncrypted Bytes? @map("value_encrypted") // HEALTH
+
+  registration Registration @relation(fields: [registrationId], references: [id])
+  formField    FormField    @relation(fields: [formFieldId], references: [id])
+
+  @@unique([registrationId, participantId, formFieldId])
+  @@map("registration_answers")
+}
+
+/// Somente-inserção.
+model RegistrationStatusHistory {
+  id             String              @id @db.Uuid
+  organizationId String              @map("organization_id") @db.Uuid
+  registrationId String              @map("registration_id") @db.Uuid
+  fromStatus     RegistrationStatus? @map("from_status")
+  toStatus       RegistrationStatus  @map("to_status")
+  reason         String?
+  actorType      String              @map("actor_type") // USER, ATHLETE, SYSTEM, WEBHOOK
+  actorId        String?             @map("actor_id") @db.Uuid
+  createdAt      DateTime            @default(now()) @map("created_at")
+
+  registration Registration @relation(fields: [registrationId], references: [id])
+
+  @@index([registrationId, createdAt])
+  @@map("registration_status_history")
+}
+
+model Checkin {
+  id             String   @id @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  registrationId String   @map("registration_id") @db.Uuid
+  participantId  String?  @map("participant_id") @db.Uuid // equipes: check-in por membro
+  operatorId     String   @map("operator_id") @db.Uuid
+  method         String // QR, SEARCH
+  deviceId       String?  @map("device_id")
+  checkedInAt    DateTime @map("checked_in_at")
+  syncedAt       DateTime @default(now()) @map("synced_at")
+
+  registration Registration @relation(fields: [registrationId], references: [id])
+
+  @@unique([registrationId, participantId])
+  @@map("checkins")
+}
+
+// ───────────────────────── Privacidade, comunicação, auditoria ─────────────────────────
+
+/// Somente-inserção (revogação = nova linha com revoked_at preenchido no registro original via função dedicada).
+model ConsentRecord {
+  id                     String     @id @db.Uuid
+  organizationId         String     @map("organization_id") @db.Uuid
+  subjectParticipantId   String     @map("subject_participant_id") @db.Uuid
+  grantedByParticipantId String     @map("granted_by_participant_id") @db.Uuid // ≠ subject para menores
+  registrationId         String?    @map("registration_id") @db.Uuid
+  documentVersionId      String?    @map("document_version_id") @db.Uuid
+  purpose                String
+  legalBasis             LegalBasis @map("legal_basis")
+  grantedAt              DateTime   @default(now()) @map("granted_at")
+  revokedAt              DateTime?  @map("revoked_at")
+  ip                     String?
+  userAgent              String?    @map("user_agent")
+
+  subject         Participant      @relation("ConsentSubject", fields: [subjectParticipantId], references: [id])
+  grantedBy       Participant      @relation("ConsentGrantor", fields: [grantedByParticipantId], references: [id])
+  documentVersion DocumentVersion? @relation(fields: [documentVersionId], references: [id])
+
+  @@index([subjectParticipantId])
+  @@map("consent_records")
+}
+
+model RetentionPolicy {
+  id             String    @id @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  dataClass      DataClass @map("data_class")
+  daysAfterEvent Int       @map("days_after_event")
+
+  @@unique([organizationId, dataClass])
+  @@map("retention_policies")
+}
+
+model DataSubjectRequest {
+  id             String    @id @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  participantId  String?   @map("participant_id") @db.Uuid
+  requesterEmail String    @map("requester_email")
+  type           DsrType
+  status         DsrStatus @default(OPEN)
+  details        String?
+  dueAt          DateTime  @map("due_at")
+  resolvedAt     DateTime? @map("resolved_at")
+  resolution     String?
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  @@index([organizationId, status])
+  @@map("data_subject_requests")
+}
+
+/// Outbox: gravada na mesma transação do fato; enviada pelo worker.
+model Notification {
+  id             String              @id @db.Uuid
+  organizationId String              @map("organization_id") @db.Uuid
+  channel        NotificationChannel
+  template       String
+  recipient      String
+  payload        Json
+  isMarketing    Boolean             @default(false) @map("is_marketing")
+  status         NotificationStatus  @default(QUEUED)
+  attempts       Int                 @default(0)
+  lastError      String?             @map("last_error")
+  createdAt      DateTime            @default(now()) @map("created_at")
+  sentAt         DateTime?           @map("sent_at")
+
+  @@index([status, createdAt])
+  @@map("notifications")
+}
+
+/// Somente-inserção. organization_id nulo = ação de plataforma.
+model AuditLog {
+  id             String   @id @db.Uuid
+  organizationId String?  @map("organization_id") @db.Uuid
+  actorType      String   @map("actor_type") // USER, ATHLETE, SYSTEM, SUPERADMIN_SUPPORT
+  actorId        String?  @map("actor_id") @db.Uuid
+  action         String // ex.: coupon.update, participants.export, READ_SENSITIVE
+  entityType     String   @map("entity_type")
+  entityId       String?  @map("entity_id") @db.Uuid
+  before         Json?
+  after          Json?
+  metadata       Json?
+  ip             String?
+  requestId      String?  @map("request_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@index([organizationId, entityType, entityId])
+  @@map("audit_logs")
+}
+
+model SupportSession {
+  id             String   @id @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  superadminId   String   @map("superadmin_id") @db.Uuid
+  justification  String
+  startsAt       DateTime @default(now()) @map("starts_at")
+  expiresAt      DateTime @map("expires_at")
+
+  @@index([organizationId])
+  @@map("support_sessions")
+}

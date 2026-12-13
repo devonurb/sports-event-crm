@@ -1,0 +1,36 @@
+# Sports Event CRM
+
+**Gestão completa de inscrições e operações esportivas.** SaaS B2B2C multi-organizador (multi-tenant) para
+organizadores, produtoras, assessorias, federações e clubes.
+
+> Produto independente do app DOMINI (corrida gamificada). Ponto de contato futuro entre os dois: PRD do DOMINI §27.1
+> (parcerias com eventos de corrida de rua), via API pública — nenhuma dependência de código.
+
+## Estado
+
+Fase 0 — especificação. Nenhum código de aplicação ainda. Os três documentos abaixo são a fundação e devem ser
+aprovados antes da Fase 1 (fundação técnica).
+
+| Documento | Conteúdo | Status |
+|---|---|---|
+| [PRD](docs/01-PRODUCT/PRD.md) | Requisitos funcionais (RF) e não funcionais (RNF), escopo do MVP, critérios de aceite | Rascunho v0.1 |
+| [Motor de modalidades](docs/02-ARCHITECTURE/SPORTS-ENGINE.md) | Como divisões, categorias, elegibilidade e equipes são configuradas sem código | Rascunho v0.1 |
+| [Modelo de dados](docs/03-DATABASE/DATABASE.md) | Entidades, invariantes, multi-tenancy com RLS, estoque de vagas, ledger | Rascunho v0.1 |
+| [`schema.prisma`](apps/api/prisma/schema.prisma) | Tradução executável do modelo de dados (validado com `prisma validate`) | Rascunho v0.1 |
+
+Próximos documentos (ordem do documento de arquitetura): `RBAC.md`, `API-SPECIFICATION.md`, `SECURITY-LGPD.md`,
+`IMPLEMENTATION-ROADMAP.md`.
+
+## Decisões fechadas
+
+| Tema | Decisão |
+|---|---|
+| Frontend | React + Vite + TypeScript |
+| Backend | Node.js + NestJS + TypeScript, monólito modular |
+| Banco | PostgreSQL + Prisma, com Row-Level Security como segunda barreira de isolamento |
+| Filas/cache | Redis + BullMQ |
+| Arquivos | Object storage privado, URLs assinadas de curta duração |
+| Autenticação | Sessão em cookie `HttpOnly`/`Secure`/`SameSite` + CSRF; MFA obrigatório para perfis administrativos |
+| Dinheiro | Inteiro em centavos (`BIGINT`), moeda explícita |
+
+As decisões que estes documentos acrescentam ao documento de arquitetura estão marcadas com **[Decisão]** em cada um.
