@@ -944,6 +944,7 @@ model Registration {
   teamName          String?            @map("team_name")
   bibNumber         String?            @map("bib_number")
   factsSnapshot     Json               @map("facts_snapshot") // fatos usados na elegibilidade
+  flags             String[]           @default([]) // DATA_DIVERGENCE, TEAM_INCOMPLETE, TEAM_INVALID
   transferredFromId String?            @unique @map("transferred_from_id") @db.Uuid
   confirmedAt       DateTime?          @map("confirmed_at")
   cancelledAt       DateTime?          @map("cancelled_at")
@@ -975,6 +976,7 @@ model RegistrationHolder {
   participantId  String     @map("participant_id") @db.Uuid
   role           HolderRole @default(ATHLETE)
   staffRole      String?    @map("staff_role")
+  submittedData  Json?      @map("submitted_data") // dados enviados no pedido público (API §4.3); anonimizável
   addedAt        DateTime   @default(now()) @map("added_at")
   removedAt      DateTime?  @map("removed_at")
 
@@ -1145,6 +1147,61 @@ model AuditLog {
   @@index([organizationId, createdAt(sort: Desc)])
   @@index([organizationId, entityType, entityId])
   @@map("audit_logs")
+}
+
+/// Chaves de idempotência (API §2.5). Expiram em 24 h; limpeza por job.
+model IdempotencyKey {
+  id           String   @id @db.Uuid
+  surface      String // ORG, PUBLIC, ATHLETE, PLATFORM
+  actorKey     String   @map("actor_key") // membership, conta de atleta ou IP+evento no público
+  key          String
+  requestHash  String   @map("request_hash")
+  status       String // IN_PROGRESS, COMPLETED
+  responseCode Int?     @map("response_code")
+  responseBody Json?    @map("response_body")
+  createdAt    DateTime @default(now()) @map("created_at")
+  expiresAt    DateTime @map("expires_at")
+
+  @@unique([surface, actorKey, key])
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+}
+
+/// Importações de inscrições por planilha (API §5.4).
+model RegistrationImport {
+  id             String    @id @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  eventId        String    @map("event_id") @db.Uuid
+  createdById    String    @map("created_by_id") @db.Uuid
+  storageKey     String    @map("storage_key")
+  status         String // VALIDATING, READY, COMMITTING, DONE, FAILED
+  totalRows      Int?      @map("total_rows")
+  validRows      Int?      @map("valid_rows")
+  report         Json? // erros por linha
+  createdAt      DateTime  @default(now()) @map("created_at")
+  committedAt    DateTime? @map("committed_at")
+
+  @@index([organizationId, eventId])
+  @@map("registration_imports")
+}
+
+/// Exportações (participantes, financeiro). Arquivo expira em 24 h (RBAC §5).
+model DataExport {
+  id             String    @id @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  eventId        String?   @map("event_id") @db.Uuid
+  kind           String // PARTICIPANTS, FINANCE, PRIVACY_PACKAGE
+  requestedById  String    @map("requested_by_id") @db.Uuid
+  columns        String[]
+  filters        Json
+  rowCount       Int?      @map("row_count")
+  status         String // QUEUED, RUNNING, READY, EXPIRED, FAILED
+  storageKey     String?   @map("storage_key")
+  expiresAt      DateTime? @map("expires_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  @@index([organizationId, createdAt])
+  @@map("data_exports")
 }
 
 model SupportSession {
