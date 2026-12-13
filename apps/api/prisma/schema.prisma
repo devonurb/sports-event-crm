@@ -374,6 +374,12 @@ model Organization {
   tradeName                    String             @map("trade_name")
   documentEnc                  Bytes              @map("document_enc") // CPF/CNPJ criptografado
   documentHash                 String             @unique @map("document_hash") // HMAC para unicidade
+  documentHashKeyVersion       Int                @default(1) @map("document_hash_key_version")
+  privacyContactName           String?            @map("privacy_contact_name") // encarregado do organizador
+  privacyContactEmail          String?            @map("privacy_contact_email")
+  dpaVersion                   String?            @map("dpa_version")
+  dpaAcceptedAt                DateTime?          @map("dpa_accepted_at")
+  dataKeyCiphertext            Bytes?             @map("data_key_ciphertext") // DEK cifrada pelo KMS (SECURITY-LGPD §7.1)
   codePrefix                   String             @unique @map("code_prefix")
   contactEmail                 String             @map("contact_email")
   contactPhone                 String?            @map("contact_phone")
@@ -718,23 +724,24 @@ model DocumentVersion {
 
 /// Pessoa dentro de uma organização. Dados pessoais concentrados aqui (anonimização localizada).
 model Participant {
-  id               String    @id @db.Uuid
-  organizationId   String    @map("organization_id") @db.Uuid
-  athleteAccountId String?   @map("athlete_account_id") @db.Uuid
-  fullName         String    @map("full_name")
-  socialName       String?   @map("social_name")
-  email            String?
-  phone            String?
-  birthDate        DateTime  @map("birth_date") @db.Date
-  sportSex         String?   @map("sport_sex") // valores definidos pelo regulamento
-  documentType     String    @map("document_type") // CPF, PASSPORT, ...
-  documentEnc      Bytes?    @map("document_enc")
-  documentHash     String?   @map("document_hash") // HMAC; único parcial por organização na migração
-  isPcd            Boolean   @default(false) @map("is_pcd")
-  address          Json?
-  anonymizedAt     DateTime? @map("anonymized_at")
-  createdAt        DateTime  @default(now()) @map("created_at")
-  updatedAt        DateTime  @updatedAt @map("updated_at")
+  id                     String    @id @db.Uuid
+  organizationId         String    @map("organization_id") @db.Uuid
+  athleteAccountId       String?   @map("athlete_account_id") @db.Uuid
+  fullName               String    @map("full_name")
+  socialName             String?   @map("social_name")
+  email                  String?
+  phone                  String?
+  birthDate              DateTime  @map("birth_date") @db.Date
+  sportSex               String?   @map("sport_sex") // valores definidos pelo regulamento
+  documentType           String    @map("document_type") // CPF, PASSPORT, ...
+  documentEnc            Bytes?    @map("document_enc")
+  documentHash           String?   @map("document_hash") // HMAC; único parcial por organização na migração
+  documentHashKeyVersion Int?      @map("document_hash_key_version")
+  isPcd                  Boolean   @default(false) @map("is_pcd")
+  address                Json?
+  anonymizedAt           DateTime? @map("anonymized_at")
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
 
   organization      Organization          @relation(fields: [organizationId], references: [id])
   athleteAccount    AthleteAccount?       @relation(fields: [athleteAccountId], references: [id])
@@ -1202,6 +1209,30 @@ model DataExport {
 
   @@index([organizationId, createdAt])
   @@map("data_exports")
+}
+
+/// Registro de incidentes de segurança (SECURITY-LGPD §13). Tabela de plataforma; guarda mínima de 5 anos.
+model SecurityIncident {
+  id                    String    @id @db.Uuid
+  severity              String // SEV1, SEV2, SEV3
+  title                 String
+  status                String // OPEN, CONTAINED, RESOLVED, CLOSED
+  detectedAt            DateTime  @map("detected_at")
+  containedAt           DateTime? @map("contained_at")
+  resolvedAt            DateTime? @map("resolved_at")
+  affectedOrganizations String[]  @map("affected_organizations") @db.Uuid
+  affectedSubjects      Int?      @map("affected_subjects")
+  dataCategories        String[]  @map("data_categories")
+  personalDataInvolved  Boolean   @default(false) @map("personal_data_involved")
+  anpdNotifiedAt        DateTime? @map("anpd_notified_at")
+  organizersNotifiedAt  DateTime? @map("organizers_notified_at")
+  subjectsNotifiedAt    DateTime? @map("subjects_notified_at")
+  timeline              Json
+  postmortemUrl         String?   @map("postmortem_url")
+  createdAt             DateTime  @default(now()) @map("created_at")
+
+  @@index([status, detectedAt])
+  @@map("security_incidents")
 }
 
 model SupportSession {

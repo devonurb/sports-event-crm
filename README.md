@@ -18,10 +18,10 @@ aprovados antes da Fase 1 (fundação técnica).
 | [Modelo de dados](docs/03-DATABASE/DATABASE.md) | Entidades, invariantes, multi-tenancy com RLS, estoque de vagas, ledger | Rascunho v0.1 |
 | [API](docs/04-API/API-SPECIFICATION.md) | Superfícies, convenções, erros, idempotência, endpoints por domínio com permissão, fluxos de pedido, pagamento, webhook e check-in | Rascunho v0.1 |
 | [RBAC](docs/05-SECURITY/RBAC.md) | Catálogo de permissões, papéis padrão, acesso por evento e por campo, MFA, quatro olhos, testes | Rascunho v0.1 |
+| [Segurança e LGPD](docs/05-SECURITY/SECURITY-LGPD.md) | Papéis controlador/operador, bases legais, menores, direitos dos titulares, retenção, ameaças, criptografia, incidentes, checklist de lançamento | Rascunho v0.1 |
 | [`schema.prisma`](apps/api/prisma/schema.prisma) | Tradução executável do modelo de dados (validado com `prisma validate`) | Rascunho v0.1 |
 
-Próximos documentos (ordem do documento de arquitetura): `SECURITY-LGPD.md`,
-`IMPLEMENTATION-ROADMAP.md`.
+Próximos documentos (ordem do documento de arquitetura): `IMPLEMENTATION-ROADMAP.md`.
 
 ## Decisões fechadas
 
