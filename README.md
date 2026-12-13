@@ -19,9 +19,10 @@ aprovados antes da Fase 1 (fundação técnica).
 | [API](docs/04-API/API-SPECIFICATION.md) | Superfícies, convenções, erros, idempotência, endpoints por domínio com permissão, fluxos de pedido, pagamento, webhook e check-in | Rascunho v0.1 |
 | [RBAC](docs/05-SECURITY/RBAC.md) | Catálogo de permissões, papéis padrão, acesso por evento e por campo, MFA, quatro olhos, testes | Rascunho v0.1 |
 | [Segurança e LGPD](docs/05-SECURITY/SECURITY-LGPD.md) | Papéis controlador/operador, bases legais, menores, direitos dos titulares, retenção, ameaças, criptografia, incidentes, checklist de lançamento | Rascunho v0.1 |
+| [Roadmap de implementação](docs/IMPLEMENTATION-ROADMAP.md) | 11 sprints até o lançamento, marcos, tarefas com critérios de aceite, caminho crítico, riscos, fases pós-MVP | Rascunho v0.1 |
 | [`schema.prisma`](apps/api/prisma/schema.prisma) | Tradução executável do modelo de dados (validado com `prisma validate`) | Rascunho v0.1 |
 
-Próximos documentos (ordem do documento de arquitetura): `IMPLEMENTATION-ROADMAP.md`.
+Pacote de especificação completo. Próximo passo: revisão dos documentos e início do sprint S0 do roadmap.
 
 ## Decisões fechadas
 
