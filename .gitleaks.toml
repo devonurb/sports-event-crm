@@ -9,4 +9,5 @@ paths = [
   '''^infrastructure/docker/postgres/01-roles\.sql$''',
   '''^infrastructure/docker/seaweedfs/s3\.json$''',
   '''^apps/api/\.env\.example$''',
+  '''^apps/worker/\.env\.example$''',
 ]

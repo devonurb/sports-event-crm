@@ -6,6 +6,10 @@
     "lint": { "dependsOn": ["^build"] },
     "typecheck": { "dependsOn": ["^build"] },
     "test": { "dependsOn": ["^build"] },
-    "test:int": { "dependsOn": ["^build"], "cache": false, "env": ["DATABASE_URL", "APP_DATABASE_URL"] }
+    "test:int": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "env": ["DATABASE_URL", "APP_DATABASE_URL", "WORKER_DATABASE_URL", "REDIS_URL"]
+    }
   }
 }

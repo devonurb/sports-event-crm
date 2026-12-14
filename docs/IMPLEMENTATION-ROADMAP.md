@@ -80,7 +80,7 @@ com segredo no código ou com dependência vulnerável conhecida é bloqueado pe
   rodam de fato no primeiro CI do GitHub; o pacote de produção (`pnpm deploy`) foi verificado localmente.
 - Dependências: Vitest subiu para 4.1 e há três overrides de segurança em dependências de ferramentas (ADR-0013).
 
-### S1 — Identidade e sessão
+### S1 — Identidade e sessão ✅
 
 | ID | Tarefa | Ref. |
 |---|---|---|
@@ -96,6 +96,20 @@ com segredo no código ou com dependência vulnerável conhecida é bloqueado pe
 
 **Aceite:** sessão sem MFA não executa ação marcada `MFA`; 6ª tentativa de login errada em 15 min é bloqueada; nenhum
 token aparece em log; teste de CSRF recusa requisição sem cabeçalho.
+
+**Notas de entrega do S1:**
+
+- Aceite coberto por testes de integração: `STEP_UP_REQUIRED`/`MFA_REQUIRED` em ação marcada; 6ª tentativa → `429`
+  com `Retry-After`; logs capturados em nível `trace` sem senha, token, cookie ou e-mail; POST sem `X-CSRF-Token` → `403`.
+- S1-01: verificação de senha vazada via HIBP (k-anonimato) falha aberta; limites de login no Redis falham fechado
+  (ADR-0017). O HIBP real não foi exercitado no ambiente de desenvolvimento (sem rede): testado com servidor falso.
+- S1-02/03: decisões de sessão e CSRF na ADR-0019. `GET /auth/csrf` e `POST /auth/verify-email/resend` foram acrescentados.
+- S1-05: segredo TOTP cifrado com o keyring da plataforma (`ENCRYPTION_KEYS`), código não reutilizável, 10 códigos de
+  recuperação de uso único.
+- S1-09: outbox com segredo selado e entrega pelo menos uma vez (ADR-0018). O envio SMTP real (Mailpit) não foi
+  testado ponta a ponta neste ambiente; o despacho, as novas tentativas e a concorrência entre workers são.
+- `GET /account` devolve `organizations[].slug` provisório (prefixo de código em minúsculas) até o S2 criar o slug.
+- Falta: job de limpeza de sessões e tokens expirados (entra com as filas no S3).
 
 ### S2 — Organizações e RBAC  → **M1**
 

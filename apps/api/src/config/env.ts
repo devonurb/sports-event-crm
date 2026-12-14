@@ -18,6 +18,14 @@ const envSchema = z.object({
         .map((origin) => origin.trim())
         .filter(Boolean),
     ),
+  /** Redis: limites de requisição e bloqueio progressivo de login (API §2.8). */
+  REDIS_URL: z.string().regex(/^rediss?:\/\//),
+  /** Chaveiro da plataforma (`1:<base64 32 bytes>,...`) para segredos TOTP e dados selados da outbox. */
+  ENCRYPTION_KEYS: z.string().min(1),
+  /** Chave do HMAC que amarra o token CSRF à sessão (API §3.1). */
+  CSRF_SECRET: z.string().min(32),
+  /** Verificação de senha vazada (k-anonymity, SECURITY-LGPD §7.2). `off` só em teste e desenvolvimento sem rede. */
+  PASSWORD_BREACH_CHECK: z.enum(['hibp', 'off']).default('hibp'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   APP_VERSION: z.string().default('0.0.0'),
 });
@@ -32,6 +40,9 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     // Mostra só os nomes das variáveis com problema, nunca os valores (podem ser segredos).
     const names = parsed.error.issues.map((issue) => issue.path.join('.')).join(', ');
     throw new Error(`Configuração inválida: ${names}`);
+  }
+  if (parsed.data.NODE_ENV === 'production' && parsed.data.PASSWORD_BREACH_CHECK === 'off') {
+    throw new Error('Configuração inválida: PASSWORD_BREACH_CHECK não pode ser off em produção');
   }
   return parsed.data;
 }

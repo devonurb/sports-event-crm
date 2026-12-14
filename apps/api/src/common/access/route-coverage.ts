@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { DiscoveryService, MetadataScanner, Reflector } from '@nestjs/core';
-import { IS_PUBLIC, REQUIRED_PERMISSION } from './access.decorators';
+import { AUTHENTICATED, IS_PUBLIC, REQUIRED_PERMISSION } from './access.decorators';
 
 export interface UndeclaredRoute {
   controller: string;
@@ -9,7 +9,7 @@ export interface UndeclaredRoute {
 }
 
 /**
- * Lista rotas sem `@Public()` nem `@RequirePermission()` (RBAC §11, teste de cobertura).
+ * Lista rotas sem `@Public()`, `@Authenticated()` nem `@RequirePermission()` (RBAC §11, teste de cobertura).
  * O guard global já nega essas rotas em tempo de execução; este teste impede que elas cheguem ao `main`.
  */
 export function findUndeclaredRoutes(app: INestApplication): UndeclaredRoute[] {
@@ -33,6 +33,7 @@ export function findUndeclaredRoutes(app: INestApplication): UndeclaredRoute[] {
       const targets = [handler, controllerClass];
       const declared =
         reflector.getAllAndOverride(IS_PUBLIC, targets) ||
+        reflector.getAllAndOverride(AUTHENTICATED, targets) ||
         reflector.getAllAndOverride(REQUIRED_PERMISSION, targets);
       if (!declared) missing.push({ controller: controllerClass.name, handler: name });
     }

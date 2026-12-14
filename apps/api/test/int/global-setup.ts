@@ -8,6 +8,7 @@ declare module 'vitest' {
   export interface ProvidedContext {
     databaseUrl: string;
     appDatabaseUrl: string;
+    workerDatabaseUrl: string;
   }
 }
 
@@ -19,10 +20,11 @@ const TEMP_DB = /^crm_it_[0-9a-f]{12}$/;
  * apontar DATABASE_URL para um banco com dados não os afeta.
  *
  * DATABASE_URL: papel migrator (com CREATEDB). APP_DATABASE_URL: papel de login da aplicação (crm_app).
+ * WORKER_DATABASE_URL: papel do worker (crm_worker). REDIS_URL: Redis de teste (use um banco lógico só de teste).
  * Os dois só fornecem servidor e credenciais; o nome do banco é substituído pelo temporário.
  */
 export default async function setup(project: TestProject): Promise<() => Promise<void>> {
-  for (const name of ['DATABASE_URL', 'APP_DATABASE_URL']) {
+  for (const name of ['DATABASE_URL', 'APP_DATABASE_URL', 'WORKER_DATABASE_URL', 'REDIS_URL']) {
     if (!process.env[name]) throw new Error(`${name} é obrigatório para os testes de integração`);
   }
   const name = `crm_it_${randomBytes(6).toString('hex')}`;
@@ -39,6 +41,7 @@ export default async function setup(project: TestProject): Promise<() => Promise
   };
   const databaseUrl = withDb(process.env.DATABASE_URL!);
   const appDatabaseUrl = withDb(process.env.APP_DATABASE_URL!);
+  const workerDatabaseUrl = withDb(process.env.WORKER_DATABASE_URL!);
 
   execFileSync(resolve(__dirname, '../../node_modules/.bin/prisma'), ['migrate', 'deploy'], {
     cwd: resolve(__dirname, '../..'),
@@ -48,6 +51,7 @@ export default async function setup(project: TestProject): Promise<() => Promise
 
   project.provide('databaseUrl', databaseUrl);
   project.provide('appDatabaseUrl', appDatabaseUrl);
+  project.provide('workerDatabaseUrl', workerDatabaseUrl);
 
   return async () => {
     if (TEMP_DB.test(name))

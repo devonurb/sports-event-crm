@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule, type OpenAPIObject } from '@nestjs/swagger';
+import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { cleanupOpenApiDoc } from 'nestjs-zod';
@@ -16,6 +17,8 @@ export function configureApp(app: NestExpressApplication, env: Env): void {
   app.set('trust proxy', 1);
   // Limite de corpo JSON (API §12); uploads usam rotas próprias.
   app.useBodyParser('json', { limit: '1mb' });
+  // Sem segredo: os cookies não são assinados; a sessão é um token opaco validado no banco.
+  app.use(cookieParser());
   app.use(
     helmet({
       contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
@@ -31,6 +34,7 @@ export function configureApp(app: NestExpressApplication, env: Env): void {
     origin: env.CORS_ORIGINS,
     credentials: true,
     exposedHeaders: ['X-Request-Id', 'ETag', 'Retry-After', 'Idempotent-Replayed'],
+    allowedHeaders: ['Content-Type', 'X-CSRF-Token', 'X-Request-Id', 'Idempotency-Key', 'If-Match'],
   });
   app.enableShutdownHooks();
 }

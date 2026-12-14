@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { LoggerModule } from 'nestjs-pino';
+import type { DestinationStream } from 'pino';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { ENV, type Env } from '../../config/env';
 import { ConfigModule } from '../../config/config.module';
@@ -37,12 +38,18 @@ export function buildPinoHttpOptions(env: Env) {
   };
 }
 
+/** Destino alternativo dos logs, só para testes que inspecionam a saída (padrão: stdout). */
+export const logDestination: { stream?: DestinationStream } = {};
+
 @Module({
   imports: [
     LoggerModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ENV],
-      useFactory: (env: Env) => ({ pinoHttp: buildPinoHttpOptions(env) }),
+      useFactory: (env: Env) => {
+        const options = buildPinoHttpOptions(env);
+        return { pinoHttp: logDestination.stream ? [options, logDestination.stream] : options };
+      },
     }),
   ],
 })

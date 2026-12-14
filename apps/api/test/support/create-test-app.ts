@@ -6,6 +6,7 @@ import { AppModule } from '../../src/app.module';
 import { configureApp, serveOpenApi } from '../../src/bootstrap';
 import { ENV, type Env } from '../../src/config/env';
 import { PrismaService } from '../../src/database/prisma.service';
+import { applyTestEnv } from './test-env';
 
 export interface TestAppOptions {
   controllers?: Type<unknown>[];
@@ -14,7 +15,7 @@ export interface TestAppOptions {
 }
 
 export async function createTestApp({ controllers = [], prisma }: TestAppOptions = {}) {
-  process.env.APP_DATABASE_URL ??= 'postgresql://unit:unit@127.0.0.1:1/unit';
+  applyTestEnv();
   const builder = Test.createTestingModule({ imports: [AppModule, DiscoveryModule], controllers });
   if (prisma) builder.overrideProvider(PrismaService).useValue(prisma);
   const moduleRef = await builder.compile();

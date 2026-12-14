@@ -1,16 +1,38 @@
-const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace'] as const;
+import { parseKeyring, type Keyring } from '@crm/crypto';
+
+const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
 export type LogLevel = (typeof LOG_LEVELS)[number];
 
 export interface WorkerConfig {
   nodeEnv: 'development' | 'test' | 'production';
   logLevel: LogLevel;
   shutdownTimeoutMs: number;
+  /** Papel crm_worker (membro de app_worker), sujeito à RLS; a política outbox_dispatch libera a outbox. */
+  databaseUrl: string;
+  /** smtp://host:porta (Mailpit em desenvolvimento) ou smtps:// com credenciais do provedor. */
+  smtpUrl: string;
+  mailFrom: string;
+  /** Origem do painel, para os links dos e-mails. */
+  webBaseUrl: string;
+  keyring: Keyring;
+  pollIntervalMs: number;
+  maxAttempts: number;
+}
+
+function required(env: NodeJS.ProcessEnv, name: string): string {
+  const value = env[name];
+  if (!value) throw new Error(`Variável de ambiente ausente: ${name}`);
+  return value;
+}
+
+function positiveInt(env: NodeJS.ProcessEnv, name: string, fallback: number): number {
+  const value = Number(env[name] ?? String(fallback));
+  if (!Number.isInteger(value) || value <= 0) throw new Error(`Variável de ambiente inválida: ${name}`);
+  return value;
 }
 
 /**
- * Lê a configuração do worker. No S0 o worker ainda não consome filas (BullMQ entra no S3);
- * aqui só existe o esqueleto de processo: logger, configuração validada e desligamento gracioso.
- * Mensagens de erro citam apenas nomes de variáveis, nunca valores.
+ * Configuração validada na subida. Mensagens de erro citam apenas nomes de variáveis, nunca valores.
  */
 export function loadWorkerConfig(env: NodeJS.ProcessEnv): WorkerConfig {
   const nodeEnv = env.NODE_ENV ?? 'development';
@@ -21,9 +43,32 @@ export function loadWorkerConfig(env: NodeJS.ProcessEnv): WorkerConfig {
   if (!(LOG_LEVELS as readonly string[]).includes(logLevel)) {
     throw new Error('Variável de ambiente inválida: LOG_LEVEL');
   }
-  const shutdownTimeoutMs = Number(env.SHUTDOWN_TIMEOUT_MS ?? '25000');
-  if (!Number.isInteger(shutdownTimeoutMs) || shutdownTimeoutMs <= 0) {
-    throw new Error('Variável de ambiente inválida: SHUTDOWN_TIMEOUT_MS');
+  const databaseUrl = required(env, 'WORKER_DATABASE_URL');
+  if (!databaseUrl.startsWith('postgresql://'))
+    throw new Error('Variável de ambiente inválida: WORKER_DATABASE_URL');
+  const smtpUrl = required(env, 'SMTP_URL');
+  if (!/^smtps?:\/\//.test(smtpUrl)) throw new Error('Variável de ambiente inválida: SMTP_URL');
+  const webBaseUrl = required(env, 'WEB_BASE_URL').replace(/\/+$/, '');
+  if (!/^https?:\/\//.test(webBaseUrl)) throw new Error('Variável de ambiente inválida: WEB_BASE_URL');
+  if (nodeEnv === 'production' && !webBaseUrl.startsWith('https://')) {
+    throw new Error('Variável de ambiente inválida: WEB_BASE_URL (produção exige https)');
   }
-  return { nodeEnv, logLevel: logLevel as LogLevel, shutdownTimeoutMs };
+  let keyring: Keyring;
+  try {
+    keyring = parseKeyring(required(env, 'ENCRYPTION_KEYS'));
+  } catch {
+    throw new Error('Variável de ambiente inválida: ENCRYPTION_KEYS');
+  }
+  return {
+    nodeEnv,
+    logLevel: logLevel as LogLevel,
+    shutdownTimeoutMs: positiveInt(env, 'SHUTDOWN_TIMEOUT_MS', 25_000),
+    databaseUrl,
+    smtpUrl,
+    mailFrom: env.MAIL_FROM ?? 'Sports Event CRM <nao-responda@localhost>',
+    webBaseUrl,
+    keyring,
+    pollIntervalMs: positiveInt(env, 'OUTBOX_POLL_INTERVAL_MS', 2_000),
+    maxAttempts: positiveInt(env, 'OUTBOX_MAX_ATTEMPTS', 8),
+  };
 }

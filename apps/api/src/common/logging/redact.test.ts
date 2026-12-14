@@ -59,7 +59,14 @@ describe('redação de logs', () => {
         done();
       },
     });
-    const env = loadEnv({ APP_DATABASE_URL: 'postgresql://x', NODE_ENV: 'test', LOG_LEVEL: 'info' });
+    const env = loadEnv({
+      APP_DATABASE_URL: 'postgresql://x',
+      REDIS_URL: 'redis://x',
+      ENCRYPTION_KEYS: '1:x',
+      CSRF_SECRET: 'x'.repeat(32),
+      NODE_ENV: 'test',
+      LOG_LEVEL: 'info',
+    });
     const { level, formatters, hooks } = buildPinoHttpOptions(env);
     const logger = pino({ level, formatters, hooks }, sink);
 

@@ -90,8 +90,12 @@ expõe stack trace, SQL, nome de tabela ou dado de outro tenant.
 | 400 | `VALIDATION_FAILED` | Formato, tipo, campo obrigatório, campo desconhecido |
 | 401 | `UNAUTHENTICATED` | Sem sessão ou sessão expirada |
 | 401 | `STEP_UP_REQUIRED` | Ação exige MFA verificado há ≤ 10 min (RBAC §6) |
+| 401 | `INVALID_CREDENTIALS` | E-mail ou senha incorretos (mesma resposta se o e-mail não existe) |
+| 401 | `MFA_CODE_INVALID` | Código TOTP ou de recuperação inválido ou já usado |
 | 403 | `FORBIDDEN` | Recurso visível, ação negada (RBAC §1.6) |
-| 403 | `CSRF_FAILED` | Token CSRF ausente ou inválido |
+| 403 | `CSRF_FAILED` | Token CSRF ausente ou inválido, ou `Origin` não permitido |
+| 403 | `MFA_REQUIRED` | Ação exige MFA e a conta não o ativou |
+| 403 | `EMAIL_NOT_VERIFIED` | Login com e-mail ainda não confirmado (só depois da senha correta) |
 | 404 | `NOT_FOUND` | Inexistente **ou** fora do alcance do usuário |
 | 409 | `SOLD_OUT` | Sem vaga em algum escopo (evento, divisão, categoria, lote) |
 | 409 | `INVALID_STATE_TRANSITION` | Ex.: reembolsar inscrição `PENDING` |
@@ -102,10 +106,15 @@ expõe stack trace, SQL, nome de tabela ou dado de outro tenant.
 | 422 | `REGISTRATION_CLOSED` | Fora da janela, pausado ou evento não publicado |
 | 422 | `COUPON_INVALID` | Inexistente, expirado, esgotado, não aplicável (o motivo exato não é revelado ao público) |
 | 422 | `IDEMPOTENCY_KEY_REUSED` | Mesma chave com corpo diferente |
+| 422 | `TOKEN_INVALID` | Token de link de e-mail inexistente, expirado ou já usado |
 | 422 | `BUSINESS_RULE` | Outras regras, com `errors[].code` específico (ex.: `LAST_OWNER`, `ROLE_NOT_EVENT_SCOPABLE`) |
 | 423 | `ORGANIZATION_SUSPENDED` | RBAC §8.1 |
 | 429 | `RATE_LIMITED` | §2.8 |
 | 502 | `PROVIDER_UNAVAILABLE` | Gateway ou provedor externo falhou; nada foi cobrado |
+| 503 | `SERVICE_UNAVAILABLE` | Dependência interna fora (ex.: Redis dos limites de login, ADR-0017) |
+
+Senha recusada por constar em vazamentos conhecidos: `400 VALIDATION_FAILED` com `errors[{ path, code:
+"PASSWORD_BREACHED" }]`.
 
 ### 2.4. Paginação, filtros e ordenação
 
@@ -148,7 +157,12 @@ Sem `If-Match` → `428`.
 
 | Alvo | Limite padrão | Chave |
 |---|---|---|
-| Login de equipe | 5 / 15 min | e-mail + IP; depois bloqueio progressivo |
+| Login de equipe | 5 falhas / 15 min | HMAC(e-mail) + IP |
+| Login de equipe (conta) | a cada 10 falhas / h: bloqueio de 1 min, 4 min, 16 min… até 1 h | HMAC(e-mail) |
+| Código MFA | 5 falhas / 15 min | usuário |
+| Cadastro | 10 / h | IP |
+| Reenvio de verificação | 20 / h por IP, 3 / h por e-mail | IP, e-mail |
+| Esqueci a senha | 20 / h por IP, 3 / h por e-mail | IP, e-mail |
 | Código do portal do atleta | 3 / 15 min por e-mail, 20 / h por IP | e-mail, IP |
 | Criar pedido (público) | 10 / min por IP, 5 / 10 min por documento | IP, `document_hash` |
 | Validar cupom (público) | 20 / 10 min por IP | IP (contra força bruta de códigos) |
@@ -166,23 +180,34 @@ equivalente) ativado por evento: `challengeToken` no corpo.
 
 | Método e rota | Descrição |
 |---|---|
-| `POST /auth/signup` | Cria usuário (e-mail, senha, nome); envia verificação |
-| `POST /auth/verify-email` | `{ token }` |
-| `POST /auth/login` | `{ email, password }` → `200` com sessão; se MFA ativo, `200 { mfaRequired: true }` e sessão parcial |
-| `POST /auth/mfa/verify` | `{ code }` ou `{ recoveryCode }`; também usado para step-up |
+| `GET /auth/csrf` | Emite o cookie `__Host-csrf` e devolve `{ csrfToken }` (anônimo ou vinculado à sessão) |
+| `POST /auth/signup` | Cria usuário (e-mail, senha, nome); sempre `202`. Se o e-mail já existe, envia aviso ao dono em vez de criar |
+| `POST /auth/verify-email` | `{ token }` → `200`; token de uso único, 24 h |
+| `POST /auth/verify-email/resend` | `{ email }` → sempre `202` |
+| `POST /auth/login` | `{ email, password }` → `200 { mfaRequired }`; se MFA ativo, sessão parcial (10 min) que só acessa `/account` e `/auth/mfa/verify` |
+| `POST /auth/mfa/verify` | `{ code }` ou `{ recoveryCode }` (exatamente um); também usado para step-up |
 | `POST /auth/logout` | Encerra a sessão atual |
-| `POST /auth/password/forgot` | Sempre `202`, exista ou não o e-mail |
+| `POST /auth/password/forgot` | Sempre `202`, exista ou não o e-mail; token de 1 h |
 | `POST /auth/password/reset` | `{ token, newPassword }`; encerra todas as sessões |
 | `GET /account` | Perfil, MFA, organizações (`[{ slug, name, role }]`) |
-| `POST /account/mfa/setup` → `POST /account/mfa/enable` | Gera segredo TOTP; ativa com código e devolve códigos de recuperação uma única vez |
+| `POST /account/mfa/setup` → `POST /account/mfa/enable` | Gera segredo TOTP; ativa com código e devolve 10 códigos de recuperação uma única vez |
+| `POST /account/mfa/recovery-codes` | Step-up; gera novos códigos e invalida os anteriores |
+| `DELETE /account/mfa` | Step-up; desativa o MFA |
 | `GET /account/sessions`, `DELETE /account/sessions/{id}` | Sessões ativas e revogação |
 | `POST /account/invitations/{token}/accept` | Aceita convite (RBAC R6) |
 
 Sessão: cookie `__Host-sid`, `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, 12 h deslizantes, máximo 7 dias
-(credenciamento: 18 h fixas, RBAC §8.4).
+(credenciamento: 18 h fixas, RBAC §8.4). O banco guarda só o SHA-256 do token; o login sempre cria uma sessão nova
+(contra fixação de sessão).
+
+Links de e-mail levam o token no fragmento (`/verificar-email#token=…`, `/redefinir-senha#token=…`), que não chega a
+logs de servidor nem ao cabeçalho `Referer`; a página lê o token, tira-o da barra de endereço e o envia no corpo.
 
 **CSRF**: cookie `__Host-csrf` legível pelo JS + cabeçalho `X-CSRF-Token` com o mesmo valor em todo método que altera
-estado (double submit, vinculado à sessão por HMAC). Além disso, o servidor recusa `Origin` fora da lista permitida.
+estado (double submit, vinculado à sessão por HMAC). Além disso, o servidor recusa `Origin` fora da lista permitida;
+sem `Origin`, exige `Sec-Fetch-Site: same-origin`. O token muda a cada login. O cliente gerado (`@crm/api-client`)
+renova o token e repete a requisição uma vez em `CSRF_FAILED`, e chama `onStepUpRequired` em `STEP_UP_REQUIRED`
+antes de repetir (ADR-0019).
 
 ### 3.2. Atleta
 

@@ -3,13 +3,16 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createApiClient } from '@crm/api-client';
 import { HealthStatus } from './health-status.js';
+import { ApiProvider } from './lib/api-context.js';
 
 function renderWith(fetchImpl: typeof fetch) {
   const client = createApiClient({ baseUrl: 'http://api.test', fetch: fetchImpl });
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={qc}>
-      <HealthStatus client={client} />
+      <ApiProvider client={client}>
+        <HealthStatus />
+      </ApiProvider>
     </QueryClientProvider>,
   );
 }

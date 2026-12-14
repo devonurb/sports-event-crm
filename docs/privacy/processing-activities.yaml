@@ -22,8 +22,14 @@ activities:
       - { table: users, columns: [email, email_verified_at, full_name], category: identificacao_contato }
       - { table: athlete_accounts, columns: [email, email_verified_at], category: contato }
       - { table: organization_invitations, columns: [invited_email], category: contato }
+      - { table: users, columns: [password_hash, mfa_secret, mfa_recovery_codes], category: credencial,
+          note: Argon2id; segredo TOTP cifrado (AES-256-GCM); códigos de recuperação só como hash }
+      - { table: user_tokens, columns: [token_hash, expires_at, used_at], category: credencial,
+          note: só hash; tokens expiram em 24 h (verificação) ou 1 h (senha) }
+      - { table: notifications, columns: [recipient, payload], category: contato,
+          note: e-mails de conta; o token do link vai cifrado em payload.sealed e é apagado após o envio }
     retention: enquanto a conta existir; ver SECURITY-LGPD §9
-    shared_with: [provedor de e-mail transacional]
+    shared_with: [provedor de e-mail transacional, Have I Been Pwned (só os 5 primeiros caracteres do SHA-1 da senha, k-anonimato)]
 
   - id: organization-registration
     name: Cadastro da organização (PF ou PJ)
@@ -85,12 +91,17 @@ activities:
     legal_basis: obrigação legal; legítimo interesse
     data:
       - { table: audit_logs, columns: [actor_id, ip, before, after], category: navegacao_seguranca, note: before/after podem conter dados pessoais }
+      - { table: audit_logs, columns: [metadata.emailKey], category: navegacao_seguranca,
+          note: falhas de login guardam HMAC do e-mail, não o e-mail }
+      - { table: sessions, columns: [ip, user_agent, last_seen_at], category: navegacao_seguranca,
+          note: mostrados ao próprio usuário na lista de sessões }
       - { system: logs de aplicação, columns: [ip, user-agent], category: navegacao_seguranca,
           note: e-mail, documento, telefone e tokens são redigidos automaticamente (apps/api/src/common/logging/redact.ts) }
     retention: 6 meses (acesso); 12 meses (auditoria de segurança)
     shared_with: []
 
 pending:
-  - Conferir os nomes de colunas acima contra schema.prisma ao implementar cada módulo (S1 contas, S2 organizações, S5 inscrição).
+  - Conferir os nomes de colunas acima contra schema.prisma ao implementar cada módulo (S1 contas conferido; S2 organizações, S5 inscrição).
+  - Definir a limpeza periódica de sessions e user_tokens expirados (job do worker).
   - Marcar colunas pessoais com `/// @pii` no schema e criar o teste de CI que compara com este arquivo.
   - Pagamentos e ledger (S6), comunicação (S8) e solicitações de titulares (S9) entram quando forem implementados.

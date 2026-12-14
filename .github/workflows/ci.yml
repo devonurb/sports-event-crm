@@ -49,7 +49,7 @@ jobs:
           }
 
   integration:
-    name: Integração (PostgreSQL, RLS)
+    name: Integração (PostgreSQL, RLS, Redis, outbox)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
@@ -60,10 +60,18 @@ jobs:
         ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 3s --health-retries 30
+      redis:
+        image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 2s --health-timeout 3s --health-retries 30
     env:
       # Os testes criam um banco temporário próprio a partir destas URLs e o apagam ao final.
       DATABASE_URL: postgresql://crm_migrator:crm_migrator_dev@localhost:5432/postgres
       APP_DATABASE_URL: postgresql://crm_app:crm_app_dev@localhost:5432/postgres
+      WORKER_DATABASE_URL: postgresql://crm_worker:crm_worker_dev@localhost:5432/postgres
+      # Banco 15 do Redis: os testes de limite de tentativas o usam e limpam.
+      REDIS_URL: redis://localhost:6379/15
     steps:
       - uses: actions/checkout@v4
         with:

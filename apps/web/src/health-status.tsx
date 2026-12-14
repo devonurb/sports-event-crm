@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import type { ApiClient } from '@crm/api-client';
+import { useApi } from './lib/api-context.js';
 
-export function HealthStatus({ client }: { client: ApiClient }) {
+export function HealthStatus() {
+  const client = useApi();
   const health = useQuery({
     queryKey: ['health'],
     queryFn: async () => {

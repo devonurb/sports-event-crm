@@ -9,9 +9,20 @@ import { ConfigModule } from './config/config.module';
 import { DatabaseModule } from './database/database.module';
 import { TenantTransactionInterceptor } from './database/tenant-transaction.interceptor';
 import { HealthModule } from './modules/health/health.module';
+import { CommonModule } from './common/common.module';
+import { SecurityModule } from './common/security/security.module';
+import { IdentityModule } from './modules/identity/identity.module';
 
 @Module({
-  imports: [ConfigModule, AppLoggerModule, DatabaseModule, HealthModule],
+  imports: [
+    ConfigModule,
+    AppLoggerModule,
+    DatabaseModule,
+    SecurityModule,
+    CommonModule,
+    IdentityModule,
+    HealthModule,
+  ],
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },
     { provide: APP_FILTER, useClass: ProblemDetailsFilter },

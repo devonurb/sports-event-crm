@@ -21,3 +21,6 @@ que **substitui** a anterior, e marque a antiga como `Substituída por ADR-XXXX`
 | [ADR-0014](0014-seaweedfs-como-s3-local-no-lugar-do-minio.md) | SeaweedFS como S3 local no lugar do MinIO | Aceita |
 | [ADR-0015](0015-contexto-de-rls-por-transacao.md) | Contexto de RLS por transação | Aceita |
 | [ADR-0016](0016-testes-de-integracao-em-banco-temporario.md) | Testes de integração em banco temporário | Aceita |
+| [ADR-0017](0017-limites-de-login-no-redis-falham-fechado.md) | Limites de login no Redis falham fechado; verificação de senha vazada falha aberta | Aceita |
+| [ADR-0018](0018-outbox-com-segredos-selados.md) | Outbox de e-mail com segredos selados e worker com papel próprio | Aceita |
+| [ADR-0019](0019-sessao-por-cookie-e-csrf-vinculado.md) | Sessão opaca em cookie e CSRF vinculado à sessão | Aceita |

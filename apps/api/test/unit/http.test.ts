@@ -8,7 +8,9 @@ import { moneySchema } from '@crm/validation';
 import { Public, RequirePermission } from '../../src/common/access/access.decorators';
 import { findUndeclaredRoutes } from '../../src/common/access/route-coverage';
 import { ApiError } from '../../src/common/errors/api-error';
+import { Browser } from '../support/browser';
 import { createTestApp } from '../support/create-test-app';
+import { TEST_ORIGIN } from '../support/test-env';
 
 class EchoDto extends createZodDto(z.strictObject({ name: z.string().min(1), price: moneySchema })) {}
 
@@ -106,10 +108,13 @@ describe('HTTP: envelope, erros e acesso', () => {
   });
 
   it('validação: campo inválido e campo desconhecido → 400 com caminhos', async () => {
-    const res = await request(app.getHttpServer())
-      .post('/api/v1/_test/echo')
-      .send({ name: '', price: { amount: 10.5, currency: 'BRL' }, extra: 1 })
-      .expect(400);
+    const browser = await new Browser(app).primeCsrf();
+    const res = await browser.post('/_test/echo', {
+      name: '',
+      price: { amount: 10.5, currency: 'BRL' },
+      extra: 1,
+    });
+    expect(res.status).toBe(400);
     expect(res.body.code).toBe('VALIDATION_FAILED');
     const paths = res.body.errors.map((e: { path: string }) => e.path).sort();
     expect(paths).toEqual(expect.arrayContaining(['name', 'price.amount']));
@@ -118,7 +123,9 @@ describe('HTTP: envelope, erros e acesso', () => {
 
   it('corpo válido passa e volta no envelope', async () => {
     const body = { name: 'Corrida', price: { amount: 9000, currency: 'BRL' } };
-    const res = await request(app.getHttpServer()).post('/api/v1/_test/echo').send(body).expect(201);
+    const browser = await new Browser(app).primeCsrf();
+    const res = await browser.post('/_test/echo', body);
+    expect(res.status).toBe(201);
     expect(res.body.data).toEqual(body);
   });
 
@@ -164,6 +171,43 @@ describe('HTTP: envelope, erros e acesso', () => {
     expect(JSON.stringify(forgotten.body)).not.toContain('leaked');
   });
 
+  it('CSRF: sem token, token de outra origem ou origem não permitida → 403', async () => {
+    const body = { name: 'Corrida', price: { amount: 9000, currency: 'BRL' } };
+    const noToken = await request(app.getHttpServer())
+      .post('/api/v1/_test/echo')
+      .set('Origin', TEST_ORIGIN)
+      .send(body);
+    expect(noToken.status).toBe(403);
+    expect(noToken.body.code).toBe('CSRF_FAILED');
+
+    const browser = await new Browser(app).primeCsrf();
+    browser.sendCsrfHeader = false;
+    expect((await browser.post('/_test/echo', body)).body.code).toBe('CSRF_FAILED');
+
+    browser.sendCsrfHeader = true;
+    browser.origin = 'https://atacante.example';
+    expect((await browser.post('/_test/echo', body)).body.code).toBe('CSRF_FAILED');
+
+    browser.origin = null;
+    expect((await browser.post('/_test/echo', body)).body.code).toBe('CSRF_FAILED');
+
+    // Token forjado com o formato certo mas sem o HMAC do servidor.
+    browser.origin = TEST_ORIGIN;
+    browser.cookies.set('__Host-csrf', 'abc.def');
+    expect((await browser.post('/_test/echo', body)).body.code).toBe('CSRF_FAILED');
+  });
+
+  it('cookies de sessão e CSRF com prefixo __Host- e atributos seguros', async () => {
+    const res = await request(app.getHttpServer()).get('/api/v1/auth/csrf').expect(200);
+    const cookie = (res.headers['set-cookie'] as unknown as string[])[0]!;
+    expect(cookie).toMatch(/^__Host-csrf=/);
+    expect(cookie).toMatch(/Path=\//);
+    expect(cookie).toMatch(/Secure/);
+    expect(cookie).toMatch(/SameSite=Lax/);
+    expect(cookie).not.toMatch(/Domain=/);
+    expect(res.body.data.csrfToken).toBe(decodeURIComponent(cookie.split(';')[0]!.split('=')[1]!));
+  });
+
   it('cobertura de rotas detecta a rota esquecida', () => {
     expect(findUndeclaredRoutes(app)).toEqual([{ controller: 'ProbeController', handler: 'forgotten' }]);
   });
@@ -176,7 +220,7 @@ describe('HTTP: envelope, erros e acesso', () => {
 });
 
 describe('cobertura de rotas da aplicação real', () => {
-  it('toda rota declara @Public ou @RequirePermission', async () => {
+  it('toda rota declara @Public, @Authenticated ou @RequirePermission', async () => {
     const app = await createTestApp({ prisma: {} });
     try {
       expect(findUndeclaredRoutes(app)).toEqual([]);

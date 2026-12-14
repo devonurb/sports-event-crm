@@ -245,12 +245,15 @@ model User {
   mfaSecretEnc     Bytes?    @map("mfa_secret_enc")
   mfaEnabledAt     DateTime? @map("mfa_enabled_at")
   mfaRecoveryCodes String[]  @map("mfa_recovery_codes") // hashes, uso único
+  /// Último passo TOTP aceito: códigos de passos ≤ este são recusados (sem reutilização).
+  mfaLastUsedStep  Int?      @map("mfa_last_used_step")
   lockedUntil      DateTime? @map("locked_until")
   createdAt        DateTime  @default(now()) @map("created_at")
   updatedAt        DateTime  @updatedAt @map("updated_at")
 
   memberships         Membership[]
   sessions            Session[]
+  tokens              UserToken[]
   platformPermissions UserPlatformPermission[]
 
   @@map("users")
@@ -263,7 +266,9 @@ model Session {
   ip            String?
   userAgent     String?   @map("user_agent")
   mfaVerifiedAt DateTime? @map("mfa_verified_at")
+  /// Expiração deslizante (12 h); nunca passa de created_at + 7 dias (API §3.1).
   expiresAt     DateTime  @map("expires_at")
+  lastSeenAt    DateTime  @default(now()) @map("last_seen_at")
   revokedAt     DateTime? @map("revoked_at")
   createdAt     DateTime  @default(now()) @map("created_at")
 
@@ -271,6 +276,27 @@ model Session {
 
   @@index([userId])
   @@map("sessions")
+}
+
+enum UserTokenPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+/// Tokens de uso único enviados por e-mail. Só o hash é guardado (SECURITY-LGPD §7.2).
+model UserToken {
+  id        String           @id @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  purpose   UserTokenPurpose
+  tokenHash String           @unique @map("token_hash")
+  expiresAt DateTime         @map("expires_at")
+  usedAt    DateTime?        @map("used_at")
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, purpose])
+  @@map("user_tokens")
 }
 
 /// Login global do portal do atleta. Não concede acesso a dados de nenhuma organização.
@@ -1119,7 +1145,8 @@ model DataSubjectRequest {
 /// Outbox: gravada na mesma transação do fato; enviada pelo worker.
 model Notification {
   id             String              @id @db.Uuid
-  organizationId String              @map("organization_id") @db.Uuid
+  /// Nulo = e-mail da plataforma (verificação, redefinição de senha), sem organização.
+  organizationId String?             @map("organization_id") @db.Uuid
   channel        NotificationChannel
   template       String
   recipient      String
@@ -1128,10 +1155,12 @@ model Notification {
   status         NotificationStatus  @default(QUEUED)
   attempts       Int                 @default(0)
   lastError      String?             @map("last_error")
+  /// Próxima tentativa (recuo exponencial no worker).
+  nextAttemptAt  DateTime            @default(now()) @map("next_attempt_at")
   createdAt      DateTime            @default(now()) @map("created_at")
   sentAt         DateTime?           @map("sent_at")
 
-  @@index([status, createdAt])
+  @@index([status, nextAttemptAt])
   @@map("notifications")
 }
 

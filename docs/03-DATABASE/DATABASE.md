@@ -173,6 +173,27 @@ orders (status: OPEN → PAID | EXPIRED | CANCELLED | PARTIALLY_REFUNDED | REFUN
 Notificações saem por **outbox** (`notifications` gravada na transação, enviada pelo worker), para nunca mandar
 "inscrição confirmada" de uma transação que fez rollback.
 
+Detalhes do outbox (S1, ADR-0018):
+
+- `notifications.organization_id` é opcional: e-mails de conta (verificação, redefinição de senha) são da plataforma,
+  gravados **sem** contexto de organização (política `platform_notification_insert`). A aplicação não lê essas linhas
+  (não há política `SELECT` para elas), por isso a inserção usa `INSERT` sem `RETURNING`.
+- Segredos do e-mail (o token do link) ficam em `payload.sealed`, cifrados com AES-256-GCM pelo keyring da plataforma
+  (`ENCRYPTION_KEYS`), com AAD `notifications.payload:<id>`. O worker apaga `sealed` assim que o envio termina
+  (sucesso ou falha definitiva).
+- O worker (papel `app_worker`, política `outbox_dispatch`) pega lotes com `FOR UPDATE SKIP LOCKED` por
+  `(status, next_attempt_at)`, uma transação por mensagem. Entrega **pelo menos uma vez**: se o processo cair entre o
+  envio SMTP e o commit, o e-mail pode sair duas vezes. Novas tentativas: 30 s · 2^(n−1), no máximo 1 h, até
+  `OUTBOX_MAX_ATTEMPTS`; o banco guarda só a classe do erro, nunca a mensagem do servidor SMTP.
+
+### 6.2. Tokens de conta
+
+`user_tokens` guarda tokens de verificação de e-mail (24 h) e de redefinição de senha (1 h): só o SHA-256
+(`token_hash` único), `expires_at`, `used_at`. Emitir um token invalida os anteriores do mesmo propósito; o consumo é
+atômico (`UPDATE … WHERE used_at IS NULL AND expires_at > now()`). `sessions` guarda o SHA-256 do token de sessão,
+`last_seen_at` (atualizado no máximo uma vez por minuto), `mfa_verified_at` e `revoked_at`. `users.mfa_secret` é
+cifrado pelo keyring (AAD `users.mfa_secret:<id>`); `users.mfa_last_used_step` impede reutilizar um código TOTP.
+
 ## 7. Ledger financeiro
 
 ```sql
