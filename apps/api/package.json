@@ -8,8 +8,8 @@
     "start": "node dist/main.js",
     "lint": "eslint src test",
     "typecheck": "prisma generate && tsc -p tsconfig.json --noEmit",
-    "test": "vitest run --config vitest.config.mts",
-    "test:int": "vitest run --config vitest.int.config.mts",
+    "test": "prisma generate --no-hints >/dev/null && vitest run --config vitest.config.mts",
+    "test:int": "prisma generate --no-hints >/dev/null && vitest run --config vitest.int.config.mts",
     "openapi": "node dist/scripts/generate-openapi.js ../../packages/api-client/openapi.json",
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev"
