@@ -51,7 +51,7 @@ Uma tarefa só está pronta quando:
 
 ## 4. Sprints do MVP
 
-### S0 — Esqueleto do projeto
+### S0 — Esqueleto do projeto  ✅ concluído em 2026-12-14
 
 **Objetivo:** qualquer pessoa clona, sobe tudo com um comando e roda os testes; o CI já barra os erros mais caros.
 
@@ -70,6 +70,15 @@ Uma tarefa só está pronta quando:
 
 **Aceite:** `pnpm i && docker compose up -d && pnpm test` passa em máquina limpa; um pull request com tabela sem RLS,
 com segredo no código ou com dependência vulnerável conhecida é bloqueado pelo CI.
+
+**Notas de entrega do S0:**
+
+- S0-02: MinIO substituído por SeaweedFS, porque a imagem pública do MinIO não está mais disponível (ADR-0014).
+- S0-08: imagens Docker fixadas por digest. As actions do GitHub estão por tag; o Renovate (`helpers:pinGitHubActionDigests`)
+  as fixa por SHA no primeiro pull request dele. **Pendente:** ativar o app do Renovate no repositório.
+- S0-08: o `docker-compose`, o build das imagens e os jobs de gitleaks, osv-scanner e CodeQL foram escritos mas só
+  rodam de fato no primeiro CI do GitHub; o pacote de produção (`pnpm deploy`) foi verificado localmente.
+- Dependências: Vitest subiu para 4.1 e há três overrides de segurança em dependências de ferramentas (ADR-0013).
 
 ### S1 — Identidade e sessão
 

@@ -1,0 +1,51 @@
+{
+  "name": "@crm/api",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build": "prisma generate && tsc -p tsconfig.build.json",
+    "dev": "nest start --watch --exec \"node --env-file-if-exists=.env\"",
+    "start": "node dist/main.js",
+    "lint": "eslint src test",
+    "typecheck": "prisma generate && tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --config vitest.config.mts",
+    "test:int": "vitest run --config vitest.int.config.mts",
+    "openapi": "node dist/scripts/generate-openapi.js ../../packages/api-client/openapi.json",
+    "db:migrate": "prisma migrate deploy",
+    "db:migrate:dev": "prisma migrate dev"
+  },
+  "dependencies": {
+    "@crm/shared-types": "workspace:*",
+    "@crm/validation": "workspace:*",
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/platform-express": "^11.1.0",
+    "@nestjs/swagger": "^11.2.0",
+    "@prisma/client": "~6.19.3",
+    "helmet": "^8.1.0",
+    "nestjs-pino": "^4.6.1",
+    "nestjs-zod": "^5.6.0",
+    "pino": "^10.0.0",
+    "pino-http": "^10.5.0",
+    "prisma": "~6.19.3",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^11.0.24",
+    "@nestjs/testing": "^11.1.0",
+    "@swc/core": "^1.15.0",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.0.0",
+    "@types/supertest": "^6.0.0",
+    "pino-pretty": "^13.0.0",
+    "supertest": "^7.1.0",
+    "unplugin-swc": "^1.5.0",
+    "vitest": "^4.1.12"
+  },
+  "files": [
+    "dist",
+    "prisma"
+  ]
+}

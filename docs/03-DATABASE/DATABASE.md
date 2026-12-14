@@ -237,8 +237,8 @@ Origem de cada número do painel (PRD RF48):
 
 ### 8.1. Contexto por transação
 
-A aplicação conecta com o papel `app_user` (**sem** `BYPASSRLS`, não é dono das tabelas). Toda transação de requisição
-autenticada começa com:
+A aplicação conecta com o usuário `crm_app`, membro do papel `app_user` (**sem** `BYPASSRLS`, não é dono das tabelas;
+o dono é `crm_migrator`, usado só nas migrações). Toda transação de requisição autenticada começa com:
 
 ```sql
 SELECT set_config('app.organization_id', $1, true);   -- true = local à transação
@@ -256,12 +256,17 @@ ALTER TABLE registrations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE registrations FORCE ROW LEVEL SECURITY;
 
 CREATE POLICY tenant_isolation ON registrations
-  USING      (organization_id = current_setting('app.organization_id', true)::uuid)
-  WITH CHECK (organization_id = current_setting('app.organization_id', true)::uuid);
+  USING      (organization_id = crm_current_org())
+  WITH CHECK (organization_id = crm_current_org());
+
+-- crm_current_org() = NULLIF(current_setting('app.organization_id', true), '')::uuid
 ```
 
-Sem contexto, `current_setting(..., true)` retorna `NULL`, a comparação é `NULL` e **nenhuma linha** aparece: falha
-fechada. A migração que cria a tabela gera a política; um teste de CI lista toda tabela com coluna `organization_id`
+Sem contexto, `crm_current_org()` retorna `NULL`, a comparação é `NULL` e **nenhuma linha** aparece: falha
+fechada. O `NULLIF` é necessário: depois que a variável foi definida uma vez na conexão (mesmo com `set_config` local
+à transação), `current_setting` passa a devolver `''` em vez de `NULL`, e `''::uuid` geraria erro em vez de
+esconder as linhas. Implementação: migração `20261214000100_roles_and_rls` (função `crm_enable_tenant_rls`); ver
+ADR-0015. A migração que cria a tabela gera a política; um teste de CI lista toda tabela com coluna `organization_id`
 e falha se alguma não tiver RLS habilitada e forçada.
 
 ### 8.3. Caminhos sem tenant

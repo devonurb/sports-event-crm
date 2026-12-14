@@ -1,0 +1,15 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Scripts de instalação de dependências ficam bloqueados, exceto os desta lista (SECURITY-LGPD §12.3).
+onlyBuiltDependencies:
+  - '@prisma/client'
+  - '@prisma/engines'
+  - '@swc/core'
+  - esbuild
+  - prisma
+
+# Bloqueados de propósito (o aviso some): @scarf/scarf é telemetria do swagger-ui-dist.
+ignoredBuiltDependencies:
+  - '@scarf/scarf'

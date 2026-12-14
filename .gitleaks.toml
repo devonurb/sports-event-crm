@@ -1,0 +1,12 @@
+# Usa as regras padrão do gitleaks. As senhas de desenvolvimento local (docker compose, CI) são conhecidas e públicas
+# por desenho; ficam permitidas só nos arquivos abaixo. Nunca acrescente aqui um arquivo de produção.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Credenciais de desenvolvimento local documentadas"
+paths = [
+  '''^infrastructure/docker/postgres/01-roles\.sql$''',
+  '''^infrastructure/docker/seaweedfs/s3\.json$''',
+  '''^apps/api/\.env\.example$''',
+]

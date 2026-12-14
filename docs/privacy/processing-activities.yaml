@@ -1,0 +1,96 @@
+# Inventário de tratamentos de dados pessoais (ROPA), SECURITY-LGPD §6.
+# Fonte de verdade versionada junto com o código. Toda coluna nova com dado pessoal entra aqui no mesmo pull request
+# (definição de pronto, IMPLEMENTATION-ROADMAP §3).
+#
+# Estado: esqueleto criado no S0. Cobre as colunas pessoais que já existem em schema.prisma. A verificação automática
+# no CI (colunas marcadas `@pii` no schema sem entrada aqui) ainda não existe; ver "pendências" no fim do arquivo.
+#
+# Papel do Sports Event CRM (SECURITY-LGPD §2):
+#   - controlador: contas de usuários e da equipe, segurança da plataforma, cobrança da taxa de serviço;
+#   - operador: dados de participantes tratados em nome do organizador (controlador).
+
+version: 1
+updated: 2026-12-14
+
+activities:
+  - id: platform-accounts
+    name: Contas de usuários da plataforma (equipe dos organizadores e atletas)
+    role: controller
+    purpose: Autenticação, gestão de acesso e comunicação operacional da conta
+    legal_basis: contrato (LGPD art. 7º, V)
+    data:
+      - { table: users, columns: [email, email_verified_at, full_name], category: identificacao_contato }
+      - { table: athlete_accounts, columns: [email, email_verified_at], category: contato }
+      - { table: organization_invitations, columns: [invited_email], category: contato }
+    retention: enquanto a conta existir; ver SECURITY-LGPD §9
+    shared_with: [provedor de e-mail transacional]
+
+  - id: organization-registration
+    name: Cadastro da organização (PF ou PJ)
+    role: controller
+    purpose: Identificação do organizador, verificação, repasses e contato do encarregado
+    legal_basis: contrato (art. 7º, V); obrigação legal (art. 7º, II) para dados fiscais
+    data:
+      - table: organizations
+        columns: [legal_name, trade_name, document_enc, document_hash, contact_email, contact_phone, address,
+                  privacy_contact_name, privacy_contact_email]
+        category: identificacao_contato
+        protection: documento criptografado por envelope (DEK por organização) + HMAC para unicidade
+    retention: enquanto durar o contrato + prazo fiscal; ver SECURITY-LGPD §9
+    shared_with: [gateway de pagamento]
+
+  - id: event-registration
+    name: Inscrição de participantes em eventos
+    role: processor
+    controller: organizador do evento
+    purpose: Inscrição, elegibilidade, credenciamento e comunicação operacional do evento
+    legal_basis: contrato (art. 7º, V)
+    data:
+      - table: participants
+        columns: [full_name, social_name, email, phone, birth_date, document_type, document_enc, document_hash, address]
+        category: identificacao_contato
+        protection: documento criptografado + HMAC; menores com regras de SECURITY-LGPD §5
+      - { table: registration_holders, columns: [submitted_data], category: identificacao_contato }
+      - { table: registrations, columns: [team_name], category: esportivo }
+      - { table: registration_answers, columns: [value], category: respostas_formulario, note: campos COMMON e SENSITIVE }
+    retention: definida pelo organizador; padrão em SECURITY-LGPD §9
+    shared_with: [gateway de pagamento (nome, documento, e-mail), seguradora quando houver]
+
+  - id: health-data
+    name: Dados de saúde exigidos pelo regulamento do evento
+    role: processor
+    controller: organizador do evento
+    purpose: Cumprir exigência do regulamento ou de norma esportiva
+    legal_basis: art. 11, II (dado sensível); acesso restrito por `participants.read_health` (ADR-0010)
+    data:
+      - { table: registration_answers, columns: [value_encrypted], category: saude, note: campos HEALTH, criptografados }
+      - { table: participant_documents, columns: [storage_key], category: saude, note: atestados }
+    retention: até 90 dias após o evento
+    shared_with: []
+
+  - id: consents
+    name: Aceites de termos e consentimentos
+    role: controller
+    purpose: Prova de ciência e de consentimento
+    legal_basis: obrigação legal; legítimo interesse (art. 7º, IX)
+    data:
+      - { table: consent_records, columns: [ip, user_agent], category: navegacao_seguranca }
+    retention: enquanto durar o tratamento + prazo prescricional
+    shared_with: []
+
+  - id: security-logs
+    name: Logs de acesso e auditoria
+    role: controller
+    purpose: Segurança e cumprimento do Marco Civil da Internet (art. 15)
+    legal_basis: obrigação legal; legítimo interesse
+    data:
+      - { table: audit_logs, columns: [actor_id, ip, before, after], category: navegacao_seguranca, note: before/after podem conter dados pessoais }
+      - { system: logs de aplicação, columns: [ip, user-agent], category: navegacao_seguranca,
+          note: e-mail, documento, telefone e tokens são redigidos automaticamente (apps/api/src/common/logging/redact.ts) }
+    retention: 6 meses (acesso); 12 meses (auditoria de segurança)
+    shared_with: []
+
+pending:
+  - Conferir os nomes de colunas acima contra schema.prisma ao implementar cada módulo (S1 contas, S2 organizações, S5 inscrição).
+  - Marcar colunas pessoais com `/// @pii` no schema e criar o teste de CI que compara com este arquivo.
+  - Pagamentos e ledger (S6), comunicação (S8) e solicitações de titulares (S9) entram quando forem implementados.

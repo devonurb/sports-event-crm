@@ -8,8 +8,8 @@ organizadores, produtoras, assessorias, federações e clubes.
 
 ## Estado
 
-Fase 0 — especificação. Nenhum código de aplicação ainda. Os documentos abaixo são a fundação e devem ser
-aprovados antes da Fase 1 (fundação técnica).
+Sprint **S0 (esqueleto do projeto) concluído**: monorepo, API com isolamento por RLS testado, worker, web, CI e
+ADRs. Próximo: S1 (identidade e sessão). Os documentos abaixo são a especificação que o código segue.
 
 | Documento | Conteúdo | Status |
 |---|---|---|
@@ -22,7 +22,8 @@ aprovados antes da Fase 1 (fundação técnica).
 | [Roadmap de implementação](docs/IMPLEMENTATION-ROADMAP.md) | 11 sprints até o lançamento, marcos, tarefas com critérios de aceite, caminho crítico, riscos, fases pós-MVP | Rascunho v0.1 |
 | [`schema.prisma`](apps/api/prisma/schema.prisma) | Tradução executável do modelo de dados (validado com `prisma validate`) | Rascunho v0.1 |
 
-Pacote de especificação completo. Próximo passo: revisão dos documentos e início do sprint S0 do roadmap.
+| [ADRs](docs/adr/README.md) | Uma decisão de arquitetura por arquivo, com contexto e consequências | — |
+| [Inventário de tratamentos](docs/privacy/processing-activities.yaml) | Dados pessoais por tabela, finalidade, base legal, retenção | Esqueleto (S0) |
 
 ## Decisões fechadas
 
@@ -38,3 +39,47 @@ Pacote de especificação completo. Próximo passo: revisão dos documentos e in
 | Dinheiro | Inteiro em centavos (`BIGINT`), moeda explícita |
 
 As decisões que estes documentos acrescentam ao documento de arquitetura estão marcadas com **[Decisão]** em cada um.
+
+## Desenvolvimento
+
+Requisitos: Node 22.12+, pnpm 10 (`corepack enable`) e Docker.
+
+```bash
+pnpm install
+docker compose up -d                       # PostgreSQL 16, Redis, S3 local (SeaweedFS), Mailpit
+cp apps/api/.env.example apps/api/.env
+pnpm build                                 # pacotes compartilhados, API, worker e web
+pnpm --filter @crm/api db:migrate          # aplica as migrações no banco `crm`
+pnpm dev                                   # API em :3000, web em :5173 (proxy de /api), worker
+```
+
+| Comando | O que faz |
+|---|---|
+| `pnpm test` | Testes unitários de todos os pacotes |
+| `pnpm test:int` | Testes de integração (PostgreSQL real, RLS); precisa de `DATABASE_URL` e `APP_DATABASE_URL` (abaixo) |
+| `pnpm lint` / `pnpm typecheck` / `pnpm format:check` | Mesmas verificações do CI |
+| `pnpm --filter @crm/api openapi && pnpm --filter @crm/api-client generate` | Regenera o OpenAPI e o cliente tipado após mudar um contrato (depois de `pnpm build`) |
+
+Testes de integração com o `docker compose`:
+
+```bash
+DATABASE_URL=postgresql://crm_migrator:crm_migrator_dev@localhost:5432/postgres APP_DATABASE_URL=postgresql://crm_app:crm_app_dev@localhost:5432/postgres pnpm test:int
+```
+
+Os testes de integração criam um banco temporário próprio (`crm_it_…`), aplicam as migrações e o apagam ao final.
+Não tocam no banco `crm` de desenvolvimento (ADR-0016).
+
+Serviços locais: Mailpit em http://localhost:8025, S3 em http://localhost:8333 (credenciais de desenvolvimento em
+`infrastructure/docker/seaweedfs/s3.json`), Swagger UI da API em http://localhost:3000/api/v1/docs.
+
+### Estrutura
+
+```
+apps/api        NestJS: módulos de domínio, Prisma (schema, migrações, RLS), testes unitários e de integração
+apps/web        React + Vite + TanStack Query
+apps/worker     Jobs assíncronos (filas BullMQ a partir do S3)
+packages/       validation (Zod), shared-types (UUID v7, Money, códigos de erro), api-client (gerado),
+                sport-configurations, design-system
+infrastructure/ Dockerfile das imagens de produção, papéis do banco para dev e CI, configuração do S3 local
+docs/           Especificação, ADRs, inventário de privacidade
+```

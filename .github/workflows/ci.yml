@@ -1,0 +1,132 @@
+# CI (IMPLEMENTATION-ROADMAP S0-08; SECURITY-LGPD §12.3).
+# Actions referenciadas por tag nesta versão; o Renovate (renovate.json, pinGitHubActionDigests) as troca por SHA
+# no primeiro pull request dele. Imagens Docker já vão fixadas por digest.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CI: true
+  TURBO_TELEMETRY_DISABLED: 1
+
+jobs:
+  verify:
+    name: Lint, tipos, testes e build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - name: Contrato OpenAPI e cliente gerado estão atualizados
+        run: |
+          pnpm --filter @crm/api openapi
+          pnpm --filter @crm/api-client generate
+          git diff --exit-code -- packages/api-client || {
+            echo '::error::OpenAPI ou cliente desatualizado. Rode: pnpm --filter @crm/api build && pnpm --filter @crm/api openapi && pnpm --filter @crm/api-client generate'
+            exit 1
+          }
+
+  integration:
+    name: Integração (PostgreSQL, RLS)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+        env:
+          POSTGRES_PASSWORD: postgres_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      # Os testes criam um banco temporário próprio a partir destas URLs e o apagam ao final.
+      DATABASE_URL: postgresql://crm_migrator:crm_migrator_dev@localhost:5432/postgres
+      APP_DATABASE_URL: postgresql://crm_app:crm_app_dev@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Papéis do banco
+        env:
+          PGPASSWORD: postgres_ci
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U postgres -f infrastructure/docker/postgres/01-roles.sql
+      - run: pnpm test:int
+      - name: Migrações batem com o schema.prisma
+        working-directory: apps/api
+        run: >-
+          pnpm exec prisma migrate diff --exit-code
+          --from-migrations prisma/migrations
+          --to-schema-datamodel prisma/schema.prisma
+          --shadow-database-url postgresql://crm_migrator:crm_migrator_dev@localhost:5432/crm_test
+
+  secrets:
+    name: Segredos no histórico (gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: >-
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo:ro"
+          ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git /repo --config /repo/.gitleaks.toml --redact --verbose
+
+  dependencies:
+    name: Dependências vulneráveis (osv-scanner)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: >-
+          docker run --rm -v "$PWD:/src:ro"
+          ghcr.io/google/osv-scanner:v2.7.1@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde
+          scan source --lockfile /src/pnpm-lock.yaml
+
+  images:
+    name: Build das imagens
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [api, worker, web]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: docker build ${{ matrix.target }}
+        run: docker build -f infrastructure/docker/Dockerfile --target "${{ matrix.target }}" -t "crm-${{ matrix.target }}:ci" .
+      - name: Imagem não roda como root
+        run: test "$(docker image inspect -f '{{.Config.User}}' crm-${{ matrix.target }}:ci)" != ""

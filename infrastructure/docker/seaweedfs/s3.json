@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "crm-dev",
+      "credentials": [{ "accessKey": "crm_dev_access", "secretKey": "crm_dev_secret_not_for_production" }],
+      "actions": ["Admin", "Read", "List", "Tagging", "Write"]
+    }
+  ]
+}
