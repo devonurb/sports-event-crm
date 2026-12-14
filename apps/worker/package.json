@@ -13,7 +13,7 @@
     "lint": "eslint src test",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --config vitest.config.mts",
-    "test:int": "vitest run --config vitest.int.config.mts"
+    "test:int": "pnpm --dir ../api exec prisma generate --no-hints >/dev/null && vitest run --config vitest.int.config.mts"
   },
   "dependencies": {
     "@crm/crypto": "workspace:*",

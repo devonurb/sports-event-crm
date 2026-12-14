@@ -5,9 +5,9 @@ import { DisabledBreachChecker, HibpBreachChecker } from './breach-checker';
 import { CsrfService } from './csrf.service';
 import { LoginThrottle } from './login-throttle';
 import { PasswordService } from './password.service';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 
-const env = { CSRF_SECRET: 'segredo-de-teste-com-mais-de-32-caracteres' } as Env;
+const env = { CSRF_SECRET: randomBytes(32).toString('base64') } as Env;
 
 describe('LoginThrottle', () => {
   it('a 6ª tentativa errada em 15 min é bloqueada, mesmo com IP + e-mail', async () => {
