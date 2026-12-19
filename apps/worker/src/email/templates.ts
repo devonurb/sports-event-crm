@@ -3,7 +3,8 @@
  * Tokens vão no fragmento (`#token=`): o fragmento não é enviado ao servidor, então não aparece em log de
  * acesso nem em cabeçalho Referer.
  */
-export type TemplateName = 'email_verification' | 'password_reset' | 'account_exists' | 'password_changed';
+export type TemplateName =
+  'email_verification' | 'password_reset' | 'account_exists' | 'password_changed' | 'organization_invitation';
 
 export interface RenderedEmail {
   subject: string;
@@ -48,9 +49,13 @@ ${action ? `<p><a href="${escapeHtml(action.url)}" style="display:inline-block;p
   return { subject, text, html };
 }
 
+/** Token de conta (`base64url`) ou de convite (`<uuid da organização>.<base64url>`). */
+const TOKEN_FORMAT = /^(?:[0-9a-f-]{36}\.)?[A-Za-z0-9_-]{20,200}$/;
+
+const dateFmt = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeZone: 'America/Sao_Paulo' });
+
 function link(base: string, path: string, token: string | undefined): string {
-  if (!token || !/^[A-Za-z0-9_-]{20,200}$/.test(token))
-    throw new Error('token ausente ou inválido no e-mail');
+  if (!token || !TOKEN_FORMAT.test(token)) throw new Error('token ausente ou inválido no e-mail');
   return `${base}${path}#token=${token}`;
 }
 
@@ -93,6 +98,22 @@ export function renderEmail({ template, data, secrets, webBaseUrl }: RenderInput
         'A senha da sua conta foi alterada e todas as sessões abertas foram encerradas.',
         'Se não foi você, redefina a senha agora e fale com o suporte.',
       ]);
+    case 'organization_invitation': {
+      const org = str(data.organizationName) || 'uma organização';
+      const inviter = str(data.inviterName);
+      const role = str(data.roleName);
+      const expires = str(data.expiresAt) ? new Date(str(data.expiresAt)) : null;
+      return layout(
+        `Convite para a equipe de ${org}`,
+        [
+          'Olá.',
+          `${inviter ? `${inviter} convidou você` : 'Você foi convidado(a)'} para a equipe de ${org} no Sports Event CRM${role ? `, com o papel ${role}` : ''}.`,
+          `Para aceitar, entre (ou crie sua conta) com este mesmo e-mail.${expires && !Number.isNaN(expires.getTime()) ? ` O convite vale até ${dateFmt.format(expires)}.` : ''}`,
+          'Se você não esperava este convite, ignore esta mensagem.',
+        ],
+        { label: 'Aceitar convite', url: link(webBaseUrl, '/convite', secrets.token) },
+      );
+    }
     default:
       throw new UnknownTemplateError(`modelo desconhecido: ${template}`);
   }

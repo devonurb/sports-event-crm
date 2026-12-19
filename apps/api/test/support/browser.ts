@@ -47,8 +47,36 @@ export class Browser {
     return this.absorb(await (body ? test.send(body) : test));
   }
 
-  async delete(path: string): Promise<Response> {
-    return this.absorb(await this.decorate(request(this.app.getHttpServer()).delete(`/api/v1${path}`), true));
+  async delete(path: string, headers: Record<string, string> = {}): Promise<Response> {
+    return this.send('DELETE', path, undefined, headers);
+  }
+
+  async patch(path: string, body?: object, headers: Record<string, string> = {}): Promise<Response> {
+    return this.send('PATCH', path, body, headers);
+  }
+
+  /** Requisição genérica (método, corpo e cabeçalhos extras, ex.: `If-Match`). */
+  async send(
+    method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+    path: string,
+    body?: object,
+    headers: Record<string, string> = {},
+  ): Promise<Response> {
+    const agent = request(this.app.getHttpServer());
+    const url = `/api/v1${path}`;
+    const base =
+      method === 'GET'
+        ? agent.get(url)
+        : method === 'POST'
+          ? agent.post(url)
+          : method === 'PATCH'
+            ? agent.patch(url)
+            : method === 'PUT'
+              ? agent.put(url)
+              : agent.delete(url);
+    const test = this.decorate(base, method !== 'GET');
+    for (const [k, v] of Object.entries(headers)) test.set(k, v);
+    return this.absorb(await (body ? test.send(body) : test));
   }
 
   /** Busca um token CSRF (como o app faz ao abrir). */

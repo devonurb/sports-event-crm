@@ -16,6 +16,14 @@ const RAW_RESPONSE = 'crm:rawResponse';
 /** Para respostas que não seguem o envelope (arquivos, webhooks de entrada). */
 export const RawResponse = () => SetMetadata(RAW_RESPONSE, true);
 
+/** Lista paginada por cursor (API §2.4): o envelope leva `meta.nextCursor`. */
+export class Paginated<T> {
+  constructor(
+    readonly items: T[],
+    readonly nextCursor: string | null,
+  ) {}
+}
+
 /** Envelope de sucesso `{ data, meta }` (API §2.2). Controllers devolvem só os dados. */
 @Injectable()
 export class EnvelopeInterceptor implements NestInterceptor {
@@ -31,6 +39,13 @@ export class EnvelopeInterceptor implements NestInterceptor {
     return next.handle().pipe(
       map((data): unknown => {
         if (data instanceof StreamableFile) return data;
+        if (data instanceof Paginated) {
+          const page: ApiEnvelope<unknown> = {
+            data: data.items,
+            meta: { requestId, nextCursor: data.nextCursor },
+          };
+          return page;
+        }
         const envelope: ApiEnvelope<unknown> = { data: data ?? null, meta: { requestId } };
         return envelope;
       }),

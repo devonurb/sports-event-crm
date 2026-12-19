@@ -251,7 +251,8 @@ model User {
   createdAt        DateTime  @default(now()) @map("created_at")
   updatedAt        DateTime  @updatedAt @map("updated_at")
 
-  memberships         Membership[]
+  memberships         Membership[]             @relation("MembershipUser")
+  invitationsSent     Membership[]             @relation("MembershipInvitedBy")
   sessions            Session[]
   tokens              UserToken[]
   platformPermissions UserPlatformPermission[]
@@ -395,6 +396,7 @@ model PaymentProviderEvent {
 
 model Organization {
   id                           String             @id @db.Uuid
+  slug                         String             @unique // rota /orgs/{slug}; minúsculas, números e hífen
   type                         OrganizationType
   legalName                    String             @map("legal_name")
   tradeName                    String             @map("trade_name")
@@ -416,6 +418,7 @@ model Organization {
   platformFeeBps               Int                @default(0) @map("platform_fee_bps") // 1 bps = 0,01%
   platformFeeFixedCents        BigInt             @default(0) @map("platform_fee_fixed_cents")
   refundDualApprovalAboveCents BigInt?            @map("refund_dual_approval_above_cents") // nulo = desligado (RBAC §7)
+  version                      Int                @default(1) // ETag / If-Match (API §2.6)
   createdAt                    DateTime           @default(now()) @map("created_at")
   updatedAt                    DateTime           @updatedAt @map("updated_at")
 
@@ -429,12 +432,16 @@ model Organization {
 }
 
 model Role {
-  id             String   @id @db.Uuid
-  organizationId String   @map("organization_id") @db.Uuid
+  id             String    @id @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
   key            String // owner, admin, finance, event_manager, support, checkin, marketing, ou personalizado
   name           String
-  isSystem       Boolean  @default(false) @map("is_system")
-  createdAt      DateTime @default(now()) @map("created_at")
+  description    String?
+  isSystem       Boolean   @default(false) @map("is_system")
+  version        Int       @default(1) // ETag / If-Match (API §2.6)
+  deletedAt      DateTime? @map("deleted_at") // papel personalizado excluído; memberships revogadas ainda o referenciam
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
 
   organization Organization     @relation(fields: [organizationId], references: [id])
   permissions  RolePermission[]
@@ -462,19 +469,26 @@ model Membership {
   userId             String?          @map("user_id") @db.Uuid // nulo enquanto convite pendente
   roleId             String           @map("role_id") @db.Uuid
   invitedEmail       String           @map("invited_email")
+  invitedById        String?          @map("invited_by_id") @db.Uuid
   inviteTokenHash    String?          @unique @map("invite_token_hash")
   inviteExpiresAt    DateTime?        @map("invite_expires_at")
   status             MembershipStatus @default(INVITED)
   allEvents          Boolean          @default(true) @map("all_events") // false = restrito a membership_events
   permissionsVersion Int              @default(1) @map("permissions_version") // invalida o cache de permissões
+  acceptedAt         DateTime?        @map("accepted_at")
+  revokedAt          DateTime?        @map("revoked_at")
   createdAt          DateTime         @default(now()) @map("created_at")
+  updatedAt          DateTime         @updatedAt @map("updated_at")
 
   organization Organization      @relation(fields: [organizationId], references: [id])
-  user         User?             @relation(fields: [userId], references: [id])
+  user         User?             @relation("MembershipUser", fields: [userId], references: [id])
+  invitedBy    User?             @relation("MembershipInvitedBy", fields: [invitedById], references: [id])
   role         Role              @relation(fields: [roleId], references: [id])
   events       MembershipEvent[]
 
-  @@unique([organizationId, userId])
+  // Unicidade parcial (fora de REVOKED) por (organização, usuário) e (organização, e-mail): migração rbac.
+  @@index([userId])
+  @@index([organizationId, status])
   @@map("memberships")
 }
 

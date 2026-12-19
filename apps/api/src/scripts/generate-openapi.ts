@@ -18,6 +18,7 @@ async function generate(): Promise<void> {
   // Valores descartáveis: o gerador não abre conexão com Redis nem cifra nada.
   process.env.REDIS_URL ??= 'redis://127.0.0.1:6379';
   process.env.ENCRYPTION_KEYS ??= `1:${randomBytes(32).toString('base64')}`;
+  process.env.DOCUMENT_HASH_KEYS ??= `1:${randomBytes(32).toString('base64')}`;
   process.env.CSRF_SECRET ??= randomBytes(32).toString('base64url');
   process.env.PASSWORD_BREACH_CHECK ??= 'off';
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {

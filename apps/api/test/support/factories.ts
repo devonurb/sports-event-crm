@@ -17,6 +17,7 @@ export async function createOrganization(db: Db, id: string) {
     data: {
       id,
       type: 'COMPANY',
+      slug: `org-${suffix}`,
       legalName: `Org ${suffix} Ltda`,
       tradeName: `Org ${suffix}`,
       documentEnc: Buffer.from('cifrado'),

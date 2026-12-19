@@ -77,3 +77,24 @@ describe('TOTP (RFC 6238)', () => {
     );
   });
 });
+
+describe('envelope', async () => {
+  const { LocalKeyEncryptionService, generateDataKey, encryptWithDataKey, decryptWithDataKey, parseKeyring } =
+    await import('./index.js');
+  const kek = new LocalKeyEncryptionService(parseKeyring(`1:${Buffer.alloc(32, 7).toString('base64')}`));
+
+  it('DEK cifrada pela KEK só abre no mesmo contexto', async () => {
+    const dek = generateDataKey();
+    const wrapped = await kek.wrap(dek, 'organizations.data_key:a');
+    expect((await kek.unwrap(wrapped, 'organizations.data_key:a')).equals(dek)).toBe(true);
+    await expect(kek.unwrap(wrapped, 'organizations.data_key:b')).rejects.toThrow();
+  });
+
+  it('valor cifrado com a DEK não abre em outra organização ou coluna', () => {
+    const dek = generateDataKey();
+    const ct = encryptWithDataKey(dek, '52998224725', 'org-a:organizations.document');
+    expect(decryptWithDataKey(dek, ct, 'org-a:organizations.document').toString()).toBe('52998224725');
+    expect(() => decryptWithDataKey(dek, ct, 'org-b:organizations.document')).toThrow();
+    expect(() => decryptWithDataKey(generateDataKey(), ct, 'org-a:organizations.document')).toThrow();
+  });
+});

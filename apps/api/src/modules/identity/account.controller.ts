@@ -51,8 +51,8 @@ export class AccountController {
         : await tx.membership.findMany({
             where: { userId: auth.userId, status: 'ACTIVE' },
             select: {
-              organization: { select: { codePrefix: true, tradeName: true } },
-              role: { select: { key: true } },
+              organization: { select: { slug: true, tradeName: true } },
+              role: { select: { key: true, name: true } },
             },
           });
       return {
@@ -62,11 +62,11 @@ export class AccountController {
         emailVerified: user.emailVerifiedAt !== null,
         mfaEnabled: user.mfaEnabledAt !== null,
         mfaPending: auth.partial,
-        // O slug público da organização chega com o módulo de organizações (S2); até lá, o prefixo de código.
         organizations: memberships.map((m) => ({
-          slug: m.organization.codePrefix.toLowerCase(),
+          slug: m.organization.slug,
           name: m.organization.tradeName,
           role: m.role.key,
+          roleName: m.role.name,
         })),
       };
     });

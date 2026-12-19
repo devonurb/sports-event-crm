@@ -1,3 +1,4 @@
+import { redisReady } from './redis-ready';
 import type { Redis } from 'ioredis';
 import { ApiError } from '../errors/api-error';
 
@@ -23,8 +24,8 @@ const PREFIX = 'crm:rl:';
 export class RedisRateLimitStore implements RateLimitStore {
   constructor(private readonly redis: Redis) {}
 
-  private async ready(): Promise<void> {
-    if (this.redis.status === 'wait') await this.redis.connect();
+  private ready(): Promise<void> {
+    return redisReady(this.redis);
   }
 
   async hit(key: string, windowSeconds: number): Promise<WindowState> {

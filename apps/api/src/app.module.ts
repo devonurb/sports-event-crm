@@ -12,6 +12,7 @@ import { HealthModule } from './modules/health/health.module';
 import { CommonModule } from './common/common.module';
 import { SecurityModule } from './common/security/security.module';
 import { IdentityModule } from './modules/identity/identity.module';
+import { OrganizationsModule } from './modules/organizations/organizations.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { IdentityModule } from './modules/identity/identity.module';
     SecurityModule,
     CommonModule,
     IdentityModule,
+    OrganizationsModule,
     HealthModule,
   ],
   providers: [

@@ -22,6 +22,11 @@ const envSchema = z.object({
   REDIS_URL: z.string().regex(/^rediss?:\/\//),
   /** Chaveiro da plataforma (`1:<base64 32 bytes>,...`) para segredos TOTP e dados selados da outbox. */
   ENCRYPTION_KEYS: z.string().min(1),
+  /**
+   * Chaves do HMAC de documentos (CPF/CNPJ), mesmo formato do chaveiro. Permite unicidade e busca exata sem guardar o
+   * documento em claro; a versão fica gravada junto do hash para rotação (SECURITY-LGPD §7.1).
+   */
+  DOCUMENT_HASH_KEYS: z.string().min(1),
   /** Chave do HMAC que amarra o token CSRF à sessão (API §3.1). */
   CSRF_SECRET: z.string().min(32),
   /** Verificação de senha vazada (k-anonymity, SECURITY-LGPD §7.2). `off` só em teste e desenvolvimento sem rede. */

@@ -63,6 +63,7 @@ describe('redação de logs', () => {
       APP_DATABASE_URL: 'postgresql://x',
       REDIS_URL: 'redis://x',
       ENCRYPTION_KEYS: '1:x',
+      DOCUMENT_HASH_KEYS: '1:x',
       CSRF_SECRET: 'x'.repeat(32),
       NODE_ENV: 'test',
       LOG_LEVEL: 'info',

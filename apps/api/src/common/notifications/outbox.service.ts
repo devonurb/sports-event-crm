@@ -8,6 +8,9 @@ import { KEYRING } from '../security/security.module';
 export type PlatformEmailTemplate =
   'email_verification' | 'password_reset' | 'account_exists' | 'password_changed';
 
+/** Modelos de e-mail de uma organização (gravados com o contexto dela). */
+export type OrganizationEmailTemplate = 'organization_invitation';
+
 export interface PlatformEmail {
   template: PlatformEmailTemplate;
   recipient: string;
@@ -29,6 +32,23 @@ export class OutboxService {
   constructor(@Inject(KEYRING) private readonly keyring: Keyring) {}
 
   async enqueuePlatformEmail(tx: Prisma.TransactionClient, email: PlatformEmail): Promise<void> {
+    await this.enqueue(tx, null, email);
+  }
+
+  /** E-mail de uma organização: exige a transação com o contexto dela (política tenant_isolation). */
+  async enqueueOrganizationEmail(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    email: Omit<PlatformEmail, 'template'> & { template: OrganizationEmailTemplate },
+  ): Promise<void> {
+    await this.enqueue(tx, organizationId, email);
+  }
+
+  private async enqueue(
+    tx: Prisma.TransactionClient,
+    organizationId: string | null,
+    email: Omit<PlatformEmail, 'template'> & { template: PlatformEmailTemplate | OrganizationEmailTemplate },
+  ): Promise<void> {
     const id = uuidv7();
     const payload: Record<string, unknown> = { data: email.data ?? {} };
     if (email.secrets) {
@@ -39,7 +59,7 @@ export class OutboxService {
       data: [
         {
           id,
-          organizationId: null,
+          organizationId,
           channel: 'EMAIL',
           template: email.template,
           recipient: email.recipient,

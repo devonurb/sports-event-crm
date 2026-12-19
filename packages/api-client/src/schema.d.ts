@@ -260,6 +260,198 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orgs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["OrganizationsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["OrganizationsController_me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["OrganizationsController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["OrganizationsController_update"];
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MembersController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/members/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MembersController_invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/members/{membershipId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["MembersController_revoke"];
+        options?: never;
+        head?: never;
+        patch: operations["MembersController_update"];
+        trace?: never;
+    };
+    "/api/v1/account/invitations/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["InvitationsController_accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RolesController_catalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RolesController_list"];
+        put?: never;
+        post: operations["RolesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/roles/{roleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["RolesController_remove"];
+        options?: never;
+        head?: never;
+        patch: operations["RolesController_update"];
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/roles/{roleId}/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RolesController_reset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RolesController_auditLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -358,6 +550,7 @@ export interface components {
                     slug: string;
                     name: string;
                     role: string;
+                    roleName: string;
                 }[];
             };
             meta: {
@@ -399,6 +592,279 @@ export interface components {
                 lastSeenAt: string;
                 ip: string | null;
                 userAgent: string | null;
+            }[];
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        CreateOrganizationDto: {
+            /** @enum {string} */
+            type: "INDIVIDUAL" | "COMPANY";
+            legalName: string;
+            tradeName: string;
+            document: string;
+            slug: string;
+            contactEmail: string;
+            contactPhone?: string;
+            /** @constant */
+            acceptDpa: true;
+            /** @constant */
+            dpaVersion: "2026-12-14";
+        };
+        OrganizationEnvelope: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                slug: string;
+                /** @enum {string} */
+                type: "INDIVIDUAL" | "COMPANY";
+                legalName: string;
+                tradeName: string;
+                documentMasked: string;
+                contactEmail: string;
+                contactPhone: string | null;
+                /** @enum {string} */
+                status: "PENDING_VERIFICATION" | "VERIFIED" | "SUSPENDED";
+                dpaVersion: string | null;
+                dpaAcceptedAt: string | null;
+                version: number;
+                /** Format: date-time */
+                createdAt: string;
+            };
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        OrganizationMeEnvelope: {
+            data: {
+                organization: {
+                    /** Format: uuid */
+                    id: string;
+                    slug: string;
+                    tradeName: string;
+                    /** @enum {string} */
+                    status: "PENDING_VERIFICATION" | "VERIFIED" | "SUSPENDED";
+                };
+                /** Format: uuid */
+                membershipId: string;
+                role: {
+                    /** Format: uuid */
+                    id: string;
+                    key: string;
+                    name: string;
+                };
+                permissions: ("organization.read" | "organization.update" | "organization.update_payout_account" | "members.read" | "members.invite" | "members.update_role" | "members.revoke" | "roles.manage" | "audit.read" | "settings.privacy" | "events.create" | "events.read" | "events.update" | "events.publish" | "events.cancel" | "pricing.manage" | "coupons.manage" | "courtesies.issue" | "registrations.read" | "registrations.create_manual" | "registrations.change_category" | "registrations.transfer" | "registrations.cancel" | "registrations.reclassify" | "participants.read_contact" | "participants.read_document" | "participants.read_sensitive" | "participants.read_health" | "participants.update" | "participants.export" | "finance.read_event" | "finance.read_org" | "finance.export" | "orders.read" | "refunds.request" | "refunds.approve" | "payouts.manage" | "checkin.perform" | "checkin.undo" | "bibs.manage" | "results.manage" | "communications.send_operational" | "communications.send_marketing" | "support.manage" | "privacy_requests.manage")[];
+                permissionsNeedingMfa: ("organization.read" | "organization.update" | "organization.update_payout_account" | "members.read" | "members.invite" | "members.update_role" | "members.revoke" | "roles.manage" | "audit.read" | "settings.privacy" | "events.create" | "events.read" | "events.update" | "events.publish" | "events.cancel" | "pricing.manage" | "coupons.manage" | "courtesies.issue" | "registrations.read" | "registrations.create_manual" | "registrations.change_category" | "registrations.transfer" | "registrations.cancel" | "registrations.reclassify" | "participants.read_contact" | "participants.read_document" | "participants.read_sensitive" | "participants.read_health" | "participants.update" | "participants.export" | "finance.read_event" | "finance.read_org" | "finance.export" | "orders.read" | "refunds.request" | "refunds.approve" | "payouts.manage" | "checkin.perform" | "checkin.undo" | "bibs.manage" | "results.manage" | "communications.send_operational" | "communications.send_marketing" | "support.manage" | "privacy_requests.manage")[];
+                eventScope: {
+                    /** @constant */
+                    all: true;
+                } | {
+                    /** @constant */
+                    all: false;
+                    eventIds: string[];
+                };
+                mfa: {
+                    enabled: boolean;
+                    verifiedAt: string | null;
+                };
+            };
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        UpdateOrganizationDto: {
+            legalName?: string;
+            tradeName?: string;
+            contactEmail?: string;
+            contactPhone?: string | null;
+        };
+        MemberListEnvelope: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "INVITED" | "ACTIVE" | "REVOKED";
+                email: string;
+                user: {
+                    /** Format: uuid */
+                    id: string;
+                    fullName: string;
+                } | null;
+                role: {
+                    /** Format: uuid */
+                    id: string;
+                    key: string;
+                    name: string;
+                };
+                allEvents: boolean;
+                eventIds: string[];
+                inviteExpiresAt: string | null;
+                acceptedAt: string | null;
+                /** Format: date-time */
+                createdAt: string;
+            }[];
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        InviteMemberDto: {
+            email: string;
+            /** Format: uuid */
+            roleId: string;
+            /** @default true */
+            allEvents: boolean;
+            /** @default [] */
+            eventIds: string[];
+        };
+        MemberEnvelope: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "INVITED" | "ACTIVE" | "REVOKED";
+                email: string;
+                user: {
+                    /** Format: uuid */
+                    id: string;
+                    fullName: string;
+                } | null;
+                role: {
+                    /** Format: uuid */
+                    id: string;
+                    key: string;
+                    name: string;
+                };
+                allEvents: boolean;
+                eventIds: string[];
+                inviteExpiresAt: string | null;
+                acceptedAt: string | null;
+                /** Format: date-time */
+                createdAt: string;
+            };
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        UpdateMemberDto: {
+            /** Format: uuid */
+            roleId?: string;
+            allEvents?: boolean;
+            eventIds?: string[];
+        };
+        AcceptInvitationDto: {
+            token: string;
+        };
+        AcceptInvitationEnvelope: {
+            data: {
+                organization: {
+                    slug: string;
+                    tradeName: string;
+                };
+            };
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        PermissionCatalogEnvelope: {
+            data: {
+                /** @enum {string} */
+                key: "organization.read" | "organization.update" | "organization.update_payout_account" | "members.read" | "members.invite" | "members.update_role" | "members.revoke" | "roles.manage" | "audit.read" | "settings.privacy" | "events.create" | "events.read" | "events.update" | "events.publish" | "events.cancel" | "pricing.manage" | "coupons.manage" | "courtesies.issue" | "registrations.read" | "registrations.create_manual" | "registrations.change_category" | "registrations.transfer" | "registrations.cancel" | "registrations.reclassify" | "participants.read_contact" | "participants.read_document" | "participants.read_sensitive" | "participants.read_health" | "participants.update" | "participants.export" | "finance.read_event" | "finance.read_org" | "finance.export" | "orders.read" | "refunds.request" | "refunds.approve" | "payouts.manage" | "checkin.perform" | "checkin.undo" | "bibs.manage" | "results.manage" | "communications.send_operational" | "communications.send_marketing" | "support.manage" | "privacy_requests.manage";
+                group: string;
+                /** @enum {string} */
+                scope: "ORGANIZATION" | "EVENT";
+                /** @enum {string} */
+                sensitivity: "LOW" | "MEDIUM" | "HIGH";
+                requiresMfa: boolean;
+                description: string;
+            }[];
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        RoleListEnvelope: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                key: string;
+                name: string;
+                description: string | null;
+                isSystem: boolean;
+                locked: boolean;
+                eventScopable: boolean;
+                permissions: ("organization.read" | "organization.update" | "organization.update_payout_account" | "members.read" | "members.invite" | "members.update_role" | "members.revoke" | "roles.manage" | "audit.read" | "settings.privacy" | "events.create" | "events.read" | "events.update" | "events.publish" | "events.cancel" | "pricing.manage" | "coupons.manage" | "courtesies.issue" | "registrations.read" | "registrations.create_manual" | "registrations.change_category" | "registrations.transfer" | "registrations.cancel" | "registrations.reclassify" | "participants.read_contact" | "participants.read_document" | "participants.read_sensitive" | "participants.read_health" | "participants.update" | "participants.export" | "finance.read_event" | "finance.read_org" | "finance.export" | "orders.read" | "refunds.request" | "refunds.approve" | "payouts.manage" | "checkin.perform" | "checkin.undo" | "bibs.manage" | "results.manage" | "communications.send_operational" | "communications.send_marketing" | "support.manage" | "privacy_requests.manage")[];
+                memberCount: number;
+                version: number;
+            }[];
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        CreateRoleDto: {
+            name: string;
+            description?: string;
+            permissions: ("organization.read" | "organization.update" | "organization.update_payout_account" | "members.read" | "members.invite" | "members.update_role" | "members.revoke" | "roles.manage" | "audit.read" | "settings.privacy" | "events.create" | "events.read" | "events.update" | "events.publish" | "events.cancel" | "pricing.manage" | "coupons.manage" | "courtesies.issue" | "registrations.read" | "registrations.create_manual" | "registrations.change_category" | "registrations.transfer" | "registrations.cancel" | "registrations.reclassify" | "participants.read_contact" | "participants.read_document" | "participants.read_sensitive" | "participants.read_health" | "participants.update" | "participants.export" | "finance.read_event" | "finance.read_org" | "finance.export" | "orders.read" | "refunds.request" | "refunds.approve" | "payouts.manage" | "checkin.perform" | "checkin.undo" | "bibs.manage" | "results.manage" | "communications.send_operational" | "communications.send_marketing" | "support.manage" | "privacy_requests.manage")[];
+        };
+        RoleEnvelope: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                key: string;
+                name: string;
+                description: string | null;
+                isSystem: boolean;
+                locked: boolean;
+                eventScopable: boolean;
+                permissions: ("organization.read" | "organization.update" | "organization.update_payout_account" | "members.read" | "members.invite" | "members.update_role" | "members.revoke" | "roles.manage" | "audit.read" | "settings.privacy" | "events.create" | "events.read" | "events.update" | "events.publish" | "events.cancel" | "pricing.manage" | "coupons.manage" | "courtesies.issue" | "registrations.read" | "registrations.create_manual" | "registrations.change_category" | "registrations.transfer" | "registrations.cancel" | "registrations.reclassify" | "participants.read_contact" | "participants.read_document" | "participants.read_sensitive" | "participants.read_health" | "participants.update" | "participants.export" | "finance.read_event" | "finance.read_org" | "finance.export" | "orders.read" | "refunds.request" | "refunds.approve" | "payouts.manage" | "checkin.perform" | "checkin.undo" | "bibs.manage" | "results.manage" | "communications.send_operational" | "communications.send_marketing" | "support.manage" | "privacy_requests.manage")[];
+                memberCount: number;
+                version: number;
+            };
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        UpdateRoleDto: {
+            name?: string;
+            description?: string | null;
+            permissions?: ("organization.read" | "organization.update" | "organization.update_payout_account" | "members.read" | "members.invite" | "members.update_role" | "members.revoke" | "roles.manage" | "audit.read" | "settings.privacy" | "events.create" | "events.read" | "events.update" | "events.publish" | "events.cancel" | "pricing.manage" | "coupons.manage" | "courtesies.issue" | "registrations.read" | "registrations.create_manual" | "registrations.change_category" | "registrations.transfer" | "registrations.cancel" | "registrations.reclassify" | "participants.read_contact" | "participants.read_document" | "participants.read_sensitive" | "participants.read_health" | "participants.update" | "participants.export" | "finance.read_event" | "finance.read_org" | "finance.export" | "orders.read" | "refunds.request" | "refunds.approve" | "payouts.manage" | "checkin.perform" | "checkin.undo" | "bibs.manage" | "results.manage" | "communications.send_operational" | "communications.send_marketing" | "support.manage" | "privacy_requests.manage")[];
+        };
+        AuditLogListEnvelope: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                actorType: string;
+                actor: {
+                    /** Format: uuid */
+                    id: string;
+                    fullName: string | null;
+                } | null;
+                action: string;
+                entityType: string;
+                entityId: string | null;
+                metadata: {
+                    [key: string]: unknown;
+                } | null;
+                ip: string | null;
+                requestId: string | null;
+                /** Format: date-time */
+                createdAt: string;
             }[];
             meta: {
                 requestId: string;
@@ -765,6 +1231,353 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OkEnvelope"];
+                };
+            };
+        };
+    };
+    OrganizationsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateOrganizationDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationEnvelope"];
+                };
+            };
+        };
+    };
+    OrganizationsController_me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationMeEnvelope"];
+                };
+            };
+        };
+    };
+    OrganizationsController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationEnvelope"];
+                };
+            };
+        };
+    };
+    OrganizationsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateOrganizationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationEnvelope"];
+                };
+            };
+        };
+    };
+    MembersController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberListEnvelope"];
+                };
+            };
+        };
+    };
+    MembersController_invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteMemberDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberEnvelope"];
+                };
+            };
+        };
+    };
+    MembersController_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                membershipId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MembersController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                membershipId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMemberDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberEnvelope"];
+                };
+            };
+        };
+    };
+    InvitationsController_accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptInvitationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcceptInvitationEnvelope"];
+                };
+            };
+        };
+    };
+    RolesController_catalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionCatalogEnvelope"];
+                };
+            };
+        };
+    };
+    RolesController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleListEnvelope"];
+                };
+            };
+        };
+    };
+    RolesController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRoleDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleEnvelope"];
+                };
+            };
+        };
+    };
+    RolesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                roleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RolesController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                roleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRoleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleEnvelope"];
+                };
+            };
+        };
+    };
+    RolesController_reset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                roleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleEnvelope"];
+                };
+            };
+        };
+    };
+    RolesController_auditLog: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+                actorId?: string;
+                action?: string;
+                entityType?: string;
+                entityId?: string;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditLogListEnvelope"];
                 };
             };
         };

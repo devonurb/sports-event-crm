@@ -106,7 +106,7 @@ describe('isolamento entre organizações (RLS)', () => {
           userId: null,
           roleId: role.id,
           invitedEmail: 'dona@example.com',
-          status: 'ACTIVE',
+          status: 'INVITED',
         },
       });
     });
@@ -118,7 +118,7 @@ describe('isolamento entre organizações (RLS)', () => {
       data: { id: userA, email: `a-${userA}@example.com`, passwordHash: 'x', fullName: 'Usuária A' },
     });
     await db.run({ organizationId: orgA, userId: null }, (tx) =>
-      tx.membership.updateMany({ data: { userId: userA } }),
+      tx.membership.updateMany({ data: { userId: userA, status: 'ACTIVE' } }),
     );
 
     const memberships = await db.run({ organizationId: null, userId: userA }, (tx) =>

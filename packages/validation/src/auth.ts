@@ -73,7 +73,9 @@ export const accountResponseSchema = z.object({
   mfaEnabled: z.boolean(),
   /** Sessão parcial: senha conferida, falta o código de MFA. */
   mfaPending: z.boolean(),
-  organizations: z.array(z.object({ slug: z.string(), name: z.string(), role: z.string() })),
+  organizations: z.array(
+    z.object({ slug: z.string(), name: z.string(), role: z.string(), roleName: z.string() }),
+  ),
 });
 
 export const sessionSummarySchema = z.object({

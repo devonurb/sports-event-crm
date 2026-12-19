@@ -1,14 +1,25 @@
-import { SetMetadata, applyDecorators } from '@nestjs/common';
+import { SetMetadata, applyDecorators, createParamDecorator, type ExecutionContext } from '@nestjs/common';
+import type { PermissionKey } from '@crm/shared-types';
+import type { ActorContext } from './actor';
 
 export const IS_PUBLIC = 'crm:isPublic';
 export const AUTHENTICATED = 'crm:authenticated';
 export const STEP_UP = 'crm:stepUp';
 export const REQUIRED_PERMISSION = 'crm:requiredPermission';
 export const SKIP_CSRF = 'crm:skipCsrf';
+export const ORG_MEMBER = 'crm:orgMember';
+
+/** Parâmetro de rota com o slug da organização ativa (API §1: `/orgs/{orgSlug}/…`). */
+export const ORG_SLUG_PARAM = 'orgSlug';
 
 export interface PermissionRequirement {
-  permission: string;
-  /** De onde vem o evento para checar o escopo (RBAC §9.2). */
+  permission: PermissionKey;
+  /**
+   * De onde vem o evento para checar o escopo (RBAC §9.2):
+   * - `none`: rota da organização; listagens aplicam o escopo no WHERE (`eventFilter`);
+   * - `fromParam`: o guard confere `:eventId` contra o escopo (só em rotas cujo recurso é o evento);
+   * - `fromResource`: o handler carrega o recurso com tenant e chama `assertEventAccess`.
+   */
   event?: 'fromResource' | 'fromParam' | 'none';
 }
 
@@ -30,9 +41,13 @@ export const Authenticated = (options: AuthenticatedOptions = {}) =>
  */
 export const StepUp = () => applyDecorators(Authenticated(), SetMetadata(STEP_UP, true));
 
-/** Permissão do catálogo do RBAC exigida pela rota. A verificação completa chega no S2 (S2-04). */
+/**
+ * Permissão do catálogo exigida pela rota de organização (RBAC §9.2). O guard resolve a membership pelo
+ * `:orgSlug` (sem membership ativa → 404), confere a permissão (403), o MFA (`MFA_REQUIRED`/`STEP_UP_REQUIRED`)
+ * e a suspensão da organização (423), e abre a transação com o contexto da organização.
+ */
 export const RequirePermission = (
-  permission: string,
+  permission: PermissionKey,
   options: Omit<PermissionRequirement, 'permission'> = {},
 ) =>
   SetMetadata(REQUIRED_PERMISSION, {
@@ -45,3 +60,13 @@ export const RequirePermission = (
  * Revisão obrigatória: usar isto em rota do painel abre CSRF.
  */
 export const SkipCsrf = () => SetMetadata(SKIP_CSRF, true);
+
+/** Rota de organização que só exige membership ativa (ex.: `GET /orgs/{slug}/me`). */
+export const OrgMember = () => SetMetadata(ORG_MEMBER, true);
+
+/** Contexto de quem age, montado pelo guard em rotas de organização. */
+export const CurrentActor = createParamDecorator((_: unknown, ctx: ExecutionContext): ActorContext => {
+  const actor = ctx.switchToHttp().getRequest<{ actor?: ActorContext }>().actor;
+  if (!actor) throw new Error('CurrentActor usado em rota sem @RequirePermission ou @OrgMember');
+  return actor;
+});
