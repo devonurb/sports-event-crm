@@ -297,6 +297,9 @@ e falha se alguma não tiver RLS habilitada e forçada.
 | Página pública do evento | Papel `app_public` com política `SELECT` restrita a `events.status = 'PUBLISHED'` e colunas públicas (via view). |
 | Webhook / workers | Papel `app_worker`; o job resolve a organização pelo registro (`payments.organization_id`) e só então faz `set_config`. |
 | Portal do atleta | Política adicional `USING (athlete_account_id = current_setting('app.athlete_account_id', true)::uuid)` em `participants`, `registrations` e `orders`, somente leitura. |
+| Painel, antes de escolher a organização | Só `app.user_id`: políticas `own_memberships` (memberships da própria pessoa), `member_organizations` e `member_roles` (organizações e papéis das memberships ATIVAS dela), somente leitura. Usado por `GET /account` e para resolver `/orgs/{slug}`. |
+| Aceite de convite | O token traz o id da organização (ADR-0020); o aceite roda com o contexto dela. |
+| Conflito de unicidade ao criar organização | Com RLS, o Postgres omite o detalhe da violação; a função `crm_organization_conflict(slug, document_hash, code_prefix)` (`SECURITY DEFINER`, migração `20261216000000_rbac`) diz só qual campo já existe. |
 | Superadmin em modo suporte | Mesma política de tenant, com `app.organization_id` da organização acessada + linha em `support_sessions` com validade; auditado. |
 
 A RLS é a **segunda** barreira. A primeira continua sendo o repositório filtrar por `organization_id` e as policies

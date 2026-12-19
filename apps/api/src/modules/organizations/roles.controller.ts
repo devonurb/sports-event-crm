@@ -24,7 +24,7 @@ import {
   updateRoleRequestSchema,
 } from '@crm/validation';
 import { createZodDto } from 'nestjs-zod';
-import { CurrentActor, RequirePermission } from '../../common/access/access.decorators';
+import { ApiOrgSlug, CurrentActor, RequirePermission } from '../../common/access/access.decorators';
 import type { ActorContext } from '../../common/access/actor';
 import { ifMatchVersion } from '../../common/http/etag';
 import { requestMeta, type RequestWithAuth } from '../identity/request-context';
@@ -43,6 +43,7 @@ const uuid = new ParseUUIDPipe({ version: '7' });
 
 /** Papéis e catálogo de permissões (API §5.1). Edição exige `If-Match` com a `version` do papel. */
 @ApiTags('Papéis')
+@ApiOrgSlug()
 @Controller('orgs/:orgSlug')
 export class RolesController {
   constructor(

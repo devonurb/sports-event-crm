@@ -92,7 +92,7 @@ expõe stack trace, SQL, nome de tabela ou dado de outro tenant.
 | 401 | `STEP_UP_REQUIRED` | Ação exige MFA verificado há ≤ 10 min (RBAC §6) |
 | 401 | `INVALID_CREDENTIALS` | E-mail ou senha incorretos (mesma resposta se o e-mail não existe) |
 | 401 | `MFA_CODE_INVALID` | Código TOTP ou de recuperação inválido ou já usado |
-| 403 | `FORBIDDEN` | Recurso visível, ação negada (RBAC §1.6) |
+| 403 | `FORBIDDEN` | Recurso visível, ação negada (RBAC §1.6); conceder permissão que não tem traz `errors[].code = ESCALATION` (R3) |
 | 403 | `CSRF_FAILED` | Token CSRF ausente ou inválido, ou `Origin` não permitido |
 | 403 | `MFA_REQUIRED` | Ação exige MFA e a conta não o ativou |
 | 403 | `EMAIL_NOT_VERIFIED` | Login com e-mail ainda não confirmado (só depois da senha correta) |
@@ -107,7 +107,7 @@ expõe stack trace, SQL, nome de tabela ou dado de outro tenant.
 | 422 | `COUPON_INVALID` | Inexistente, expirado, esgotado, não aplicável (o motivo exato não é revelado ao público) |
 | 422 | `IDEMPOTENCY_KEY_REUSED` | Mesma chave com corpo diferente |
 | 422 | `TOKEN_INVALID` | Token de link de e-mail inexistente, expirado ou já usado |
-| 422 | `BUSINESS_RULE` | Outras regras, com `errors[].code` específico (ex.: `LAST_OWNER`, `ROLE_NOT_EVENT_SCOPABLE`) |
+| 422 | `BUSINESS_RULE` | Outras regras, com `errors[].code` específico: `SLUG_TAKEN`, `ORGANIZATION_EXISTS`, `ALREADY_MEMBER`, `SELF_CHANGE`, `LAST_OWNER`, `ROLE_NOT_EVENT_SCOPABLE`, `ROLE_LOCKED`, `ROLE_IN_USE`, `EVENT_NOT_FOUND` |
 | 423 | `ORGANIZATION_SUSPENDED` | RBAC §8.1 |
 | 429 | `RATE_LIMITED` | §2.8 |
 | 502 | `PROVIDER_UNAVAILABLE` | Gateway ou provedor externo falhou; nada foi cobrado |
@@ -189,12 +189,13 @@ equivalente) ativado por evento: `challengeToken` no corpo.
 | `POST /auth/logout` | Encerra a sessão atual |
 | `POST /auth/password/forgot` | Sempre `202`, exista ou não o e-mail; token de 1 h |
 | `POST /auth/password/reset` | `{ token, newPassword }`; encerra todas as sessões |
-| `GET /account` | Perfil, MFA, organizações (`[{ slug, name, role }]`) |
+| `GET /account` | Perfil, MFA, organizações (`[{ slug, name, role, roleName }]`) |
 | `POST /account/mfa/setup` → `POST /account/mfa/enable` | Gera segredo TOTP; ativa com código e devolve 10 códigos de recuperação uma única vez |
 | `POST /account/mfa/recovery-codes` | Step-up; gera novos códigos e invalida os anteriores |
 | `DELETE /account/mfa` | Step-up; desativa o MFA |
 | `GET /account/sessions`, `DELETE /account/sessions/{id}` | Sessões ativas e revogação |
-| `POST /account/invitations/{token}/accept` | Aceita convite (RBAC R6) |
+| `POST /account/invitations/accept` | `{ token }` → `{ organization: { slug, tradeName } }`; só o e-mail convidado (RBAC R6); e-mail diferente, expirado ou usado → `422 TOKEN_INVALID` (ADR-0020) |
+| `POST /orgs` | Cria organização (PF/PJ): `{ type, legalName, tradeName, document, slug, contactEmail, contactPhone?, acceptDpa: true, dpaVersion }`; quem cria vira Proprietário; `422` com `SLUG_TAKEN` ou `ORGANIZATION_EXISTS`; 5 por dia por pessoa |
 
 Sessão: cookie `__Host-sid`, `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, 12 h deslizantes, máximo 7 dias
 (credenciamento: 18 h fixas, RBAC §8.4). O banco guarda só o SHA-256 do token; o login sempre cria uma sessão nova
@@ -369,13 +370,14 @@ Todas as rotas abaixo têm o prefixo `/api/v1/orgs/{orgSlug}`. A coluna **Permis
 | Método e rota | Permissão | Notas |
 |---|---|---|
 | `GET /me` | — (membership ativa) | Papel, permissões efetivas, escopo de eventos, estado do MFA (RBAC §9.4) |
-| `GET /` · `PATCH /` | `organization.read` · `organization.update` | `IM` no PATCH |
+| `GET /` · `PATCH /` | `organization.read` · `organization.update` | Documento só mascarado; `ETag` no GET, `IM` no PATCH |
 | `PUT /payout-account` | `organization.update_payout_account` | MFA; retém repasses 48 h (RBAC §7) |
 | `GET /members` | `members.read` | |
-| `POST /members/invitations` | `members.invite` | `{ email, roleId, allEvents, eventIds[] }`; RBAC R3 |
-| `PATCH /members/{membershipId}` | `members.update_role` | MFA; R1–R4, R8 |
-| `DELETE /members/{membershipId}` | `members.revoke` | MFA; encerra sessões (R7) |
-| `GET /roles` · `POST /roles` · `PATCH /roles/{id}` · `DELETE /roles/{id}` | `members.read` · `roles.manage` | `IM`; papel em uso não é excluído |
+| `POST /members/invitations` | `members.invite` | `{ email, roleId, allEvents, eventIds[] }`; RBAC R2, R3, R8; convite de 7 dias; reenviar troca o token; `ALREADY_MEMBER`, `ESCALATION`, `ROLE_NOT_EVENT_SCOPABLE`, `EVENT_NOT_FOUND` |
+| `PATCH /members/{membershipId}` | `members.update_role` | MFA; `{ roleId?, allEvents?, eventIds? }`; R1–R4, R8 (`SELF_CHANGE`, `LAST_OWNER`) |
+| `DELETE /members/{membershipId}` | `members.revoke` | MFA; `204`; também cancela convite; o acesso cai na requisição seguinte (R7, ADR-0022) |
+| `GET /roles` · `POST /roles` · `PATCH /roles/{id}` · `DELETE /roles/{id}` | `members.read` · `roles.manage` | `IM` no PATCH e DELETE; Proprietário e papéis padrão não são excluídos (`ROLE_LOCKED`); papel em uso não é excluído (`ROLE_IN_USE`); R3 vale para as permissões |
+| `POST /roles/{id}/reset` | `roles.manage` | `IM`; papel padrão volta às permissões de `default-roles.ts` |
 | `GET /permissions` | `members.read` | Catálogo com escopo e sensibilidade |
 | `GET /audit-logs` | `audit.read` | Filtros: `actorId`, `action`, `entityType`, `entityId`, período |
 

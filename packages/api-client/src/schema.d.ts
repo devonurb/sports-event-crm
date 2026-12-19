@@ -1262,7 +1262,10 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -1281,7 +1284,10 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -1300,7 +1306,10 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
             cookie?: never;
         };
         requestBody: {
@@ -1323,7 +1332,10 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -1342,7 +1354,10 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
             cookie?: never;
         };
         requestBody: {
@@ -1367,6 +1382,8 @@ export interface operations {
             header?: never;
             path: {
                 membershipId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
             };
             cookie?: never;
         };
@@ -1386,6 +1403,8 @@ export interface operations {
             header?: never;
             path: {
                 membershipId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
             };
             cookie?: never;
         };
@@ -1432,7 +1451,10 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -1451,7 +1473,10 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -1470,7 +1495,10 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
             cookie?: never;
         };
         requestBody: {
@@ -1495,6 +1523,8 @@ export interface operations {
             header?: never;
             path: {
                 roleId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
             };
             cookie?: never;
         };
@@ -1514,6 +1544,8 @@ export interface operations {
             header?: never;
             path: {
                 roleId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
             };
             cookie?: never;
         };
@@ -1539,6 +1571,8 @@ export interface operations {
             header?: never;
             path: {
                 roleId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
             };
             cookie?: never;
         };
@@ -1567,7 +1601,10 @@ export interface operations {
                 to?: string;
             };
             header?: never;
-            path?: never;
+            path: {
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
             cookie?: never;
         };
         requestBody?: never;

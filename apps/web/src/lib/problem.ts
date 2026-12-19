@@ -41,6 +41,18 @@ export async function call<T>(request: Promise<FetchResult<T>>): Promise<T> {
   );
 }
 
+/** Para respostas sem corpo (`204`): resolve se deu certo, senão lança `ApiProblem` como `call`. */
+export async function callEmpty(request: Promise<FetchResult<unknown>>): Promise<void> {
+  let result: FetchResult<unknown>;
+  try {
+    result = await request;
+  } catch {
+    throw new ApiProblem(0, 'NETWORK_ERROR');
+  }
+  if (result.response.ok) return;
+  await call(Promise.resolve({ ...result, data: undefined }));
+}
+
 const FIELD_MESSAGES: Record<string, string> = {
   PASSWORD_BREACHED: 'Esta senha apareceu em vazamentos conhecidos. Escolha outra.',
 };
@@ -56,6 +68,11 @@ const MESSAGES: Partial<Record<ApiProblem['code'], string>> = {
   UNAUTHENTICATED: 'Sua sessão expirou. Entre novamente.',
   STEP_UP_REQUIRED: 'Confirme sua identidade para continuar.',
   CSRF_FAILED: 'A página ficou desatualizada. Recarregue e tente de novo.',
+  FORBIDDEN: 'Você não tem permissão para fazer isso.',
+  NOT_FOUND: 'Não encontrado. Pode ter sido removido, ou você não tem mais acesso.',
+  ORGANIZATION_SUSPENDED: 'A organização está suspensa. Só leitura e exportações estão disponíveis.',
+  PRECONDITION_FAILED: 'Outra pessoa alterou este item enquanto você editava. Recarregue e tente de novo.',
+  BUSINESS_RULE: 'Não foi possível concluir: confira os dados.',
   SERVICE_UNAVAILABLE: 'Serviço temporariamente indisponível. Tente em instantes.',
 };
 
@@ -67,6 +84,9 @@ export function problemMessage(error: unknown): string {
       ? `Muitas tentativas. Tente novamente em ${minutes} minuto${minutes > 1 ? 's' : ''}.`
       : 'Muitas tentativas. Aguarde um pouco e tente novamente.';
   }
+  // Regras de negócio e recusas com motivo trazem a mensagem do servidor, já em português (API §2.3).
+  const detail = error.errors[0]?.message;
+  if (detail && (error.code === 'BUSINESS_RULE' || error.code === 'FORBIDDEN')) return detail;
   return MESSAGES[error.code] ?? 'Algo deu errado. Tente novamente.';
 }
 

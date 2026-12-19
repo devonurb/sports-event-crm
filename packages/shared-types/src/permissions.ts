@@ -31,9 +31,9 @@ export const PERMISSION_GROUP_LABELS: Record<PermissionGroup, string> = {
 
 const ORG = 'ORGANIZATION' as const;
 const EVENT = 'EVENT' as const;
-const p = (
+const p = <const K extends string>(
   group: PermissionGroup,
-  key: string,
+  key: K,
   scope: PermissionScope,
   sensitivity: PermissionSensitivity,
   requiresMfa: boolean,

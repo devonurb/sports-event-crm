@@ -10,7 +10,7 @@
 #   - operador: dados de participantes tratados em nome do organizador (controlador).
 
 version: 1
-updated: 2026-12-14
+updated: 2026-12-19
 
 activities:
   - id: platform-accounts
@@ -21,7 +21,8 @@ activities:
     data:
       - { table: users, columns: [email, email_verified_at, full_name], category: identificacao_contato }
       - { table: athlete_accounts, columns: [email, email_verified_at], category: contato }
-      - { table: organization_invitations, columns: [invited_email], category: contato }
+      - { table: memberships, columns: [invited_email], category: contato,
+          note: e-mail do convite; o token só como hash (invite_token_hash), 7 dias, uso único (ADR-0020) }
       - { table: users, columns: [password_hash, mfa_secret, mfa_recovery_codes], category: credencial,
           note: Argon2id; segredo TOTP cifrado (AES-256-GCM); códigos de recuperação só como hash }
       - { table: user_tokens, columns: [token_hash, expires_at, used_at], category: credencial,
@@ -41,7 +42,7 @@ activities:
         columns: [legal_name, trade_name, document_enc, document_hash, contact_email, contact_phone, address,
                   privacy_contact_name, privacy_contact_email]
         category: identificacao_contato
-        protection: documento criptografado por envelope (DEK por organização) + HMAC para unicidade
+        protection: documento criptografado por envelope (DEK por organização, ADR-0021) + HMAC versionado para unicidade; a API só devolve o documento mascarado
     retention: enquanto durar o contrato + prazo fiscal; ver SECURITY-LGPD §9
     shared_with: [gateway de pagamento]
 

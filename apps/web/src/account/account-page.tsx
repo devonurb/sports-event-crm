@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useApi } from '../lib/api-context.js';
 import { FormAlert } from '../lib/fields.js';
@@ -53,7 +53,7 @@ export function AccountPage() {
             <ul>
               {me.organizations.map((org) => (
                 <li key={org.slug}>
-                  {org.name} ({org.role})
+                  <Link to={`/o/${org.slug}`}>{org.name}</Link> <span className="hint">{org.roleName}</span>
                 </li>
               ))}
             </ul>

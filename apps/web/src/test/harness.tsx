@@ -11,6 +11,7 @@ export interface Call {
   path: string;
   body: unknown;
   csrf: string | null;
+  ifMatch: string | null;
 }
 
 type Handler = (call: Call) => Response | Promise<Response>;
@@ -58,6 +59,7 @@ export function renderApp(path: string, handlers: Record<string, Handler | Respo
       path: url.pathname.replace('/api/v1', ''),
       body: text ? JSON.parse(text) : undefined,
       csrf: request.headers.get('X-CSRF-Token'),
+      ifMatch: request.headers.get('If-Match'),
     };
     calls.push(call);
     const key = `${call.method} ${call.path}`;

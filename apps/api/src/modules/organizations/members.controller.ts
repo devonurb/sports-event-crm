@@ -21,7 +21,12 @@ import {
   updateMemberRequestSchema,
 } from '@crm/validation';
 import { createZodDto } from 'nestjs-zod';
-import { Authenticated, CurrentActor, RequirePermission } from '../../common/access/access.decorators';
+import {
+  ApiOrgSlug,
+  Authenticated,
+  CurrentActor,
+  RequirePermission,
+} from '../../common/access/access.decorators';
 import type { ActorContext } from '../../common/access/actor';
 import { requestMeta, type RequestWithAuth } from '../identity/request-context';
 import { InvitationsService, MembersService } from './members.service';
@@ -36,6 +41,7 @@ class AcceptInvitationEnvelope extends createZodDto(envelopeSchema(acceptInvitat
 const uuid = new ParseUUIDPipe({ version: '7' });
 
 @ApiTags('Equipe')
+@ApiOrgSlug()
 @Controller('orgs/:orgSlug/members')
 export class MembersController {
   constructor(private readonly members: MembersService) {}

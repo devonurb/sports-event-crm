@@ -220,7 +220,7 @@ Verificadas no serviço, testadas e não configuráveis:
 | R4 | Ninguém altera o próprio papel, escopo de eventos ou status. |
 | R5 | Editar um papel personalizado em uso exige `roles.manage`; R3 é verificada contra quem edita. A mudança vale para todos os membros do papel, incrementa o `permissions_version` de cada um e é auditada com a lista de membros afetados. Se a edição incluir permissão de sensibilidade **A**, membros do papel sem MFA ficam sem essa permissão até ativá-lo (§6). |
 | R6 | Convite só pode ser aceito pelo usuário cujo e-mail verificado é igual a `invited_email`. |
-| R7 | Revogar membership encerra imediatamente as sessões daquela organização e invalida o cache (§9.3). |
+| R7 | Revogar membership corta o acesso àquela organização na requisição seguinte: a membership ativa é conferida no banco a cada requisição e a versão de permissões muda (§9.3, ADR-0022). As sessões são da pessoa, não da organização, e continuam valendo para as outras organizações dela. |
 | R8 | Papel com permissões `ORGANIZATION` não pode ser atribuído a membership restrita a eventos, exceto as permissões que o próprio papel padrão declara como removíveis (nota ²). |
 
 ### 4.3. Criador de evento com escopo restrito

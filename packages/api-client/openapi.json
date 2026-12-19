@@ -460,7 +460,17 @@
     "/api/v1/orgs/{orgSlug}/me": {
       "get": {
         "operationId": "OrganizationsController_me",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "required": true,
+            "in": "path",
+            "description": "Endereço da organização (slug)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -481,7 +491,17 @@
     "/api/v1/orgs/{orgSlug}": {
       "get": {
         "operationId": "OrganizationsController_get",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "required": true,
+            "in": "path",
+            "description": "Endereço da organização (slug)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -500,7 +520,17 @@
       },
       "patch": {
         "operationId": "OrganizationsController_update",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "required": true,
+            "in": "path",
+            "description": "Endereço da organização (slug)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -531,7 +561,17 @@
     "/api/v1/orgs/{orgSlug}/members": {
       "get": {
         "operationId": "MembersController_list",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "required": true,
+            "in": "path",
+            "description": "Endereço da organização (slug)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -552,7 +592,17 @@
     "/api/v1/orgs/{orgSlug}/members/invitations": {
       "post": {
         "operationId": "MembersController_invite",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "required": true,
+            "in": "path",
+            "description": "Endereço da organização (slug)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -591,6 +641,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "orgSlug",
+            "required": true,
+            "in": "path",
+            "description": "Endereço da organização (slug)",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -626,6 +685,15 @@
             "name": "membershipId",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "orgSlug",
+            "required": true,
+            "in": "path",
+            "description": "Endereço da organização (slug)",
             "schema": {
               "type": "string"
             }
@@ -675,7 +743,17 @@
     "/api/v1/orgs/{orgSlug}/permissions": {
       "get": {
         "operationId": "RolesController_catalog",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "required": true,
+            "in": "path",
+            "description": "Endereço da organização (slug)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -696,7 +774,17 @@
     "/api/v1/orgs/{orgSlug}/roles": {
       "get": {
         "operationId": "RolesController_list",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "required": true,
+            "in": "path",
+            "description": "Endereço da organização (slug)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -715,7 +803,17 @@
       },
       "post": {
         "operationId": "RolesController_create",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "required": true,
+            "in": "path",
+            "description": "Endereço da organização (slug)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -751,6 +849,15 @@
             "name": "roleId",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "orgSlug",
+            "required": true,
+            "in": "path",
+            "description": "Endereço da organização (slug)",
             "schema": {
               "type": "string"
             }
@@ -792,6 +899,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "orgSlug",
+            "required": true,
+            "in": "path",
+            "description": "Endereço da organização (slug)",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -812,6 +928,15 @@
             "name": "roleId",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "orgSlug",
+            "required": true,
+            "in": "path",
+            "description": "Endereço da organização (slug)",
             "schema": {
               "type": "string"
             }
@@ -913,6 +1038,15 @@
             "schema": {
               "format": "date-time",
               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "orgSlug",
+            "required": true,
+            "in": "path",
+            "description": "Endereço da organização (slug)",
+            "schema": {
               "type": "string"
             }
           }

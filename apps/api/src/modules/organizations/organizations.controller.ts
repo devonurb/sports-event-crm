@@ -10,6 +10,7 @@ import {
 import type { Response } from 'express';
 import { createZodDto } from 'nestjs-zod';
 import {
+  ApiOrgSlug,
   Authenticated,
   CurrentActor,
   OrgMember,
@@ -46,6 +47,7 @@ export class OrganizationsController {
 
   /** Papel, permissões efetivas, escopo de eventos e MFA (RBAC §9.4). */
   @OrgMember()
+  @ApiOrgSlug()
   @Get(':orgSlug/me')
   @ApiOkResponse({ type: OrganizationMeEnvelope })
   me(@CurrentActor() actor: ActorContext) {
@@ -53,6 +55,7 @@ export class OrganizationsController {
   }
 
   @RequirePermission('organization.read')
+  @ApiOrgSlug()
   @Get(':orgSlug')
   @ApiOkResponse({ type: OrganizationEnvelope })
   async get(@CurrentActor() actor: ActorContext, @Res({ passthrough: true }) res: Response) {
@@ -62,6 +65,7 @@ export class OrganizationsController {
   }
 
   @RequirePermission('organization.update')
+  @ApiOrgSlug()
   @Patch(':orgSlug')
   @ApiOkResponse({ type: OrganizationEnvelope })
   async update(

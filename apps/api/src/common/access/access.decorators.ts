@@ -1,6 +1,7 @@
 import { SetMetadata, applyDecorators, createParamDecorator, type ExecutionContext } from '@nestjs/common';
 import type { PermissionKey } from '@crm/shared-types';
 import type { ActorContext } from './actor';
+import { ApiParam } from '@nestjs/swagger';
 
 export const IS_PUBLIC = 'crm:isPublic';
 export const AUTHENTICATED = 'crm:authenticated';
@@ -70,3 +71,11 @@ export const CurrentActor = createParamDecorator((_: unknown, ctx: ExecutionCont
   if (!actor) throw new Error('CurrentActor usado em rota sem @RequirePermission ou @OrgMember');
   return actor;
 });
+
+/** Documenta no OpenAPI o `:orgSlug` das rotas de organização (lido pelo guard, não pelo handler). */
+export const ApiOrgSlug = () =>
+  ApiParam({
+    name: ORG_SLUG_PARAM,
+    description: 'Endereço da organização (slug)',
+    schema: { type: 'string' },
+  });

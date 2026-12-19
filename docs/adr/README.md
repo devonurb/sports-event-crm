@@ -24,3 +24,6 @@ que **substitui** a anterior, e marque a antiga como `Substituída por ADR-XXXX`
 | [ADR-0017](0017-limites-de-login-no-redis-falham-fechado.md) | Limites de login no Redis falham fechado; verificação de senha vazada falha aberta | Aceita |
 | [ADR-0018](0018-outbox-com-segredos-selados.md) | Outbox de e-mail com segredos selados e worker com papel próprio | Aceita |
 | [ADR-0019](0019-sessao-por-cookie-e-csrf-vinculado.md) | Sessão opaca em cookie e CSRF vinculado à sessão | Aceita |
+| [ADR-0020](0020-token-de-convite-com-id-da-organizacao.md) | Token de convite leva o id da organização | Aceita |
+| [ADR-0021](0021-envelope-de-chaves-com-kek-local.md) | Chave de dados por organização com KEK local até o KMS de nuvem | Aceita |
+| [ADR-0022](0022-cache-de-permissoes-por-versao.md) | Cache de permissões pela versão da membership | Aceita |

@@ -229,7 +229,7 @@ const roleNameSchema = z.string().trim().min(2, { error: 'Informe o nome do pape
 const rolePermissionsSchema = z
   .array(permissionKeySchema)
   .min(1, { error: 'Escolha ao menos uma permissão' })
-  .transform((keys) => [...new Set(keys)]);
+  .transform((keys): PermissionKey[] => [...new Set<PermissionKey>(keys)]);
 
 export const createRoleRequestSchema = z.strictObject({
   name: roleNameSchema,

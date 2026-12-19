@@ -111,7 +111,7 @@ token aparece em log; teste de CSRF recusa requisição sem cabeçalho.
 - `GET /account` devolve `organizations[].slug` provisório (prefixo de código em minúsculas) até o S2 criar o slug.
 - Falta: job de limpeza de sessões e tokens expirados (entra com as filas no S3).
 
-### S2 — Organizações e RBAC  → **M1**
+### S2 — Organizações e RBAC  → **M1** ✅
 
 | ID | Tarefa | Ref. |
 |---|---|---|
@@ -127,6 +127,26 @@ token aparece em log; teste de CSRF recusa requisição sem cabeçalho.
 
 **Aceite (M1):** usuário de outra organização recebe `404` em todos os endpoints existentes; Administrador não
 consegue atribuir Proprietário nem criar papel com `roles.manage`; revogar um membro derruba a próxima requisição dele.
+
+**Notas de entrega do S2:**
+
+- Aceite coberto por `apps/api/test/int/rbac.int.test.ts`: a lista de rotas de organização é lida dos metadados do Nest
+  (`listOrganizationRoutes`), então rota nova entra sozinha no teste de acesso cruzado (membro de outra organização →
+  `404` em todas) e na matriz gerada de `default-roles.ts` (cada papel recebe `403` exatamente onde não tem a
+  permissão). Escalada (R2, R3, R4), R8, revogação, troca de papel, papel personalizado (R5), If-Match, suspensão
+  (`423`), MFA/step-up e escopo de evento também têm teste; R1 é coberta em unidade (pela API, R2/R4 barram antes).
+- S2-01: a KEK é local (keyring da plataforma) atrás de uma interface; o KMS de nuvem fica para quando a conta existir
+  (ADR-0021). CNPJ alfanumérico já aceito.
+- S2-03: o token do convite leva o id da organização (ADR-0020); aceite em `POST /account/invitations/accept` com o
+  token no corpo (a especificação previa o token na rota).
+- S2-04: `@Resource` (carregador de recurso) fica para o S3, com a primeira rota de recurso de evento; a política
+  `assertEventAccess` e o modo `event: 'fromParam'` já existem e são testados.
+- S2-05: cache por versão, sem invalidação explícita (ADR-0022). R7: as sessões são da pessoa; revogar corta o acesso
+  à organização na requisição seguinte, sem encerrar as sessões (texto do RBAC ajustado).
+- S2-08: painel em `/o/{slug}` (menu, cabeçalho, seletor de organização), criação da organização com DPA, equipe,
+  papéis e aceite de convite em `/convite`. Seleção de eventos no convite entra no S3, junto com a lista de eventos;
+  os componentes ficaram em `apps/web` e passam ao `packages/design-system` quando houver um segundo consumidor.
+- Falta: texto definitivo do DPA (jurídico; a versão é `DPA_VERSION` em `@crm/shared-types`).
 
 ### S3 — Eventos e motor de modalidades
 

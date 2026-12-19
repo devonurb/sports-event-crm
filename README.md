@@ -8,9 +8,10 @@ organizadores, produtoras, assessorias, federações e clubes.
 
 ## Estado
 
-Sprints **S0 (esqueleto)** e **S1 (identidade e sessão)** concluídos: cadastro com verificação de e-mail, login com
-sessão em cookie, CSRF, MFA TOTP com step-up, recuperação de senha, limites de tentativas no Redis, auditoria e e-mail
-transacional por outbox. Próximo: S2 (organizações e RBAC). Os documentos abaixo são a especificação que o código segue.
+Marco **M1 (fundação)** atingido com os sprints S0 a S2: identidade e sessão (verificação de e-mail, cookie de sessão,
+CSRF, MFA TOTP com step-up, limites no Redis, auditoria, e-mail por outbox) e organizações com RBAC (cadastro PF/PJ com
+documento cifrado por organização e aceite do DPA, papéis padrão e personalizados, convites, isolamento entre
+organizações testado em todas as rotas). Próximo: S3 (eventos e motor de modalidades). Os documentos abaixo são a especificação que o código segue.
 
 | Documento | Conteúdo | Status |
 |---|---|---|
