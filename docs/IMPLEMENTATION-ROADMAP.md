@@ -148,7 +148,7 @@ consegue atribuir Proprietário nem criar papel com `roles.manage`; revogar um m
   os componentes ficaram em `apps/web` e passam ao `packages/design-system` quando houver um segundo consumidor.
 - Falta: texto definitivo do DPA (jurídico; a versão é `DPA_VERSION` em `@crm/shared-types`).
 
-### S3 — Eventos e motor de modalidades
+### S3 — Eventos e motor de modalidades ✅
 
 | ID | Tarefa | Ref. |
 |---|---|---|
@@ -165,6 +165,25 @@ consegue atribuir Proprietário nem criar papel com `roles.manage`; revogar um m
 **Aceite:** a corrida 5/10 km com faixas de 5 em 5 anos é criada pelo modelo em menos de 5 min; todo perfil de teste
 cai em exatamente uma faixa; regra com campo de saúde é recusada; categoria editada após uma inscrição de teste gera
 versão 2 e a inscrição continua na 1.
+
+**Notas de entrega do S3:**
+
+- Aceite coberto por `apps/api/test/int/events.int.test.ts`: a corrida 5/10 km sai do modelo `corrida-5k-10k` sem
+  nenhum problema de verificação, e perfis de teste (inclusive aniversário no dia da prova e 80+) caem em exatamente
+  uma faixa e uma categoria geral; a propriedade "cada perfil elegível cai em uma faixa" também é testada no motor com
+  fast-check. Regra com campo de saúde → `422 HEALTH_FIELD`; categoria editada após inscrição de teste → versão 2, e a
+  inscrição segue na 1 (o banco recusa alterar a 1). No painel, criar pelo modelo é um formulário de uma tela.
+- S3-01 a S3-03: motor em `@crm/sport-engine`, usado pela API e pelo web (ADR-0023). Verificação por amostragem
+  determinística (até 50 mil perfis), com exemplo do perfil que mostra a sobreposição.
+- S3-04: publicar, pausar e cancelar ficam no S4 (S4-04), com lotes e inventário. Vagas do S3 são só números
+  declarados (evento, divisão, categoria); o inventário nasce no S4-01. Duplicar evento (RF13) fica para depois do
+  S5-02, porque exige `Idempotency-Key`. `@Resource` não foi necessário: rotas de evento usam `event: 'fromParam'` e
+  carregam com o contexto de tenant (fora do escopo → `404`).
+- S3-05: versões editadas no lugar até a primeira inscrição (ADR-0024).
+- S3-07: modelos servidos do código, não de `sport_templates` (ADR-0023).
+- S3-09: datas digitadas no fuso do evento. O editor de regra simples cobre "todas as condições"; regras com "ou" ou
+  "não" aparecem e são editadas como JSON. Preço da aba "Vagas e preço" entra com os lotes no S4.
+- Seleção de eventos no convite (pendência do S2) continua pendente: entra com a tela de equipe do S4.
 
 ### S4 — Preços, documentos e página pública
 

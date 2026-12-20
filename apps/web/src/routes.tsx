@@ -9,6 +9,9 @@ import { useAccount } from './auth/use-account.js';
 import { VerifyEmailPage } from './auth/verify-email-page.js';
 import { HealthStatus } from './health-status.js';
 import { OrgHomePage, PanelLayout } from './layout/panel-layout.js';
+import { DivisionEditorPage } from './events/division-editor.js';
+import { EventPage } from './events/event-page.js';
+import { CreateEventPage, EventsPage } from './events/events-page.js';
 import { AcceptInvitationPage } from './org/accept-invitation-page.js';
 import { CreateOrganizationPage } from './org/create-organization-page.js';
 import { RolesPage } from './org/roles-page.js';
@@ -77,6 +80,10 @@ export const routes: RouteObject[] = [
         element: <PanelLayout />,
         children: [
           { index: true, element: <OrgHomePage /> },
+          { path: 'eventos', element: <EventsPage /> },
+          { path: 'eventos/novo', element: <CreateEventPage /> },
+          { path: 'eventos/:eventId', element: <EventPage /> },
+          { path: 'eventos/:eventId/divisoes/:divisionId', element: <DivisionEditorPage /> },
           { path: 'equipe', element: <TeamPage /> },
           { path: 'papeis', element: <RolesPage /> },
         ],

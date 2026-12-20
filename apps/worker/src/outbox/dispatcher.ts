@@ -75,7 +75,9 @@ export class OutboxDispatcher {
         `SELECT id, template, recipient, payload, attempts
            FROM notifications
           WHERE status = 'QUEUED' AND channel = 'EMAIL'
-            AND next_attempt_at <= COALESCE($1::timestamptz, now())::timestamp
+            -- +1 ms: a coluna é timestamp(3) e arredonda o instante gravado; sem a folga, uma linha gravada no
+            -- mesmo milissegundo ainda não estaria "vencida".
+            AND next_attempt_at <= COALESCE($1::timestamptz, now())::timestamp + interval '1 millisecond'
           ORDER BY next_attempt_at
           LIMIT 1
           FOR UPDATE SKIP LOCKED`,

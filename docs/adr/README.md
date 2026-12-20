@@ -27,3 +27,5 @@ que **substitui** a anterior, e marque a antiga como `Substituída por ADR-XXXX`
 | [ADR-0020](0020-token-de-convite-com-id-da-organizacao.md) | Token de convite leva o id da organização | Aceita |
 | [ADR-0021](0021-envelope-de-chaves-com-kek-local.md) | Chave de dados por organização com KEK local até o KMS de nuvem | Aceita |
 | [ADR-0022](0022-cache-de-permissoes-por-versao.md) | Cache de permissões pela versão da membership | Aceita |
+| [ADR-0023](0023-motor-em-pacote-e-modelos-em-codigo.md) | Motor de modalidades em pacote próprio e modelos servidos do código | Aceita |
+| [ADR-0024](0024-versoes-imutaveis-de-divisao-e-categoria.md) | Versões imutáveis de divisão e categoria, editadas no lugar até a primeira inscrição | Aceita |

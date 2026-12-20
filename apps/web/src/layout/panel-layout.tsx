@@ -16,6 +16,7 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { to: '', label: 'Início' },
+  { to: 'eventos', label: 'Eventos', permission: 'events.read' },
   { to: 'equipe', label: 'Equipe', permission: 'members.read' },
   { to: 'papeis', label: 'Papéis e permissões', permission: 'members.read' },
 ];

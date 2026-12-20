@@ -385,22 +385,28 @@ Todas as rotas abaixo têm o prefixo `/api/v1/orgs/{orgSlug}`. A coluna **Permis
 
 | Método e rota | Permissão | Notas |
 |---|---|---|
+| `GET /catalog/sports` (fora de `/orgs`) | autenticado | Modalidades e modelos de estrutura, com divisões e número de categorias |
 | `GET /events` | `events.read` | Filtrado pelo escopo de eventos da membership |
-| `POST /events` | `events.create` | Opcional `templateKey` para aplicar modelo (SPORTS-ENGINE §9) |
+| `POST /events` | `events.create` | Opcional `templateKey` para aplicar modelo (SPORTS-ENGINE §9); `422 SLUG_TAKEN`, `TEMPLATE_SPORT_MISMATCH` |
 | `POST /events/{eventId}/duplicate` | `events.create` | `IK`; PRD RF13 |
 | `GET /events/{eventId}` · `PATCH /events/{eventId}` | `events.read` · `events.update` | `IM`; mudança de data/local de evento publicado dispara RF15 |
 | `POST /events/{eventId}/publish` | `events.publish` | Valida RF14; `422` lista o que falta |
 | `POST /events/{eventId}/registrations/pause` · `/resume` | `events.publish` | |
 | `POST /events/{eventId}/cancel/preview` | `events.cancel` | Prévia de reembolsos em massa |
 | `POST /events/{eventId}/cancel` | `events.cancel` | MFA, `IK`; `previewId` obrigatório; segunda aprovação conforme RBAC §7 |
-| `GET/POST /events/{eventId}/divisions` · `PATCH/DELETE …/divisions/{id}` | `events.read` · `events.update` | `IM`; editar divisão com inscrições cria nova versão |
-| `GET/POST …/divisions/{id}/categories` · `PATCH/DELETE …/categories/{id}` | `events.read` · `events.update` | `IM`; idem |
-| `POST …/divisions/{id}/categories/generate` | `events.update` | Geradores (`ageBands`) → prévia; `?commit=true` grava |
+| `GET/POST /events/{eventId}/divisions` · `GET/PATCH/DELETE …/divisions/{id}` | `events.read` · `events.update` | `IM`; editar divisão com inscrições cria nova versão (ADR-0024); `DELETE` arquiva e recusa com inscrições (`DIVISION_IN_USE`) |
+| `POST …/divisions/{id}/categories` · `PATCH/DELETE …/categories/{id}` | `events.update` | `IM`; idem; as categorias vêm junto da divisão no `GET`; grupo não muda depois de usado (`CATEGORY_IN_USE`) |
+| `POST …/divisions/{id}/categories/generate` | `events.update` | Geradores (`ageBands`) → prévia; `commit: true` no corpo grava |
 | `GET /events/{eventId}/structure/check` | `events.read` | Verificações de SPORTS-ENGINE §5.3 |
 | `POST /events/{eventId}/structure/test-profile` | `events.read` | "Testar perfil" (PRD RF22) |
 | `POST /events/{eventId}/reclassify/preview` · `/reclassify` | `registrations.reclassify` | `IK`; SPORTS-ENGINE §6.2 |
-| `GET/POST /events/{eventId}/form-fields` · `PATCH/DELETE …/{id}` | `events.read` · `events.update` | |
+| `GET/POST /events/{eventId}/form-fields` · `PATCH/DELETE …/{id}` | `events.read` · `events.update` | `IM`; chave e tipo imutáveis; saúde nunca em regras; `DELETE` recusa campo usado em regra (`FIELD_IN_USE`) |
 | `GET/POST /events/{eventId}/documents` · `POST …/{id}/versions` | `events.read` · `events.update` | Upload do conteúdo; versão nova não altera aceites antigos |
+
+Toda gravação de divisão, categoria ou campo passa pelas verificações de estrutura na mesma transação: problema que
+bloqueia (sobreposição, campo de saúde ou não liberado em regra, tipos incompatíveis) desfaz a gravação e volta como
+`422 BUSINESS_RULE` com um item em `errors` por problema (`path: "structure"`, `code` do problema). Estrutura de
+evento encerrado, cancelado ou arquivado é só leitura (`EVENT_LOCKED`).
 
 ### 5.3. Preços
 

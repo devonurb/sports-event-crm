@@ -11,7 +11,9 @@ organizadores, produtoras, assessorias, federações e clubes.
 Marco **M1 (fundação)** atingido com os sprints S0 a S2: identidade e sessão (verificação de e-mail, cookie de sessão,
 CSRF, MFA TOTP com step-up, limites no Redis, auditoria, e-mail por outbox) e organizações com RBAC (cadastro PF/PJ com
 documento cifrado por organização e aceite do DPA, papéis padrão e personalizados, convites, isolamento entre
-organizações testado em todas as rotas). Próximo: S3 (eventos e motor de modalidades). Os documentos abaixo são a especificação que o código segue.
+organizações testado em todas as rotas). S3 entregue: eventos criados a partir de modelos (corrida de rua, jiu-jitsu),
+motor de regras de elegibilidade com verificação da estrutura, versões imutáveis e "testar perfil". Próximo: S4
+(preços, documentos e página pública). Os documentos abaixo são a especificação que o código segue.
 
 | Documento | Conteúdo | Status |
 |---|---|---|
@@ -89,7 +91,7 @@ apps/api        NestJS: módulos de domínio, Prisma (schema, migrações, RLS),
 apps/web        React + Vite + TanStack Query
 apps/worker     Envio de e-mail pelo outbox; jobs assíncronos (filas BullMQ a partir do S3)
 packages/       crypto (keyring AES-GCM, tokens, TOTP), validation (Zod), shared-types (UUID v7, Money, códigos de erro), api-client (gerado),
-                sport-configurations, design-system
+                sport-engine (regras, idade, verificações), sport-configurations (modelos), design-system
 infrastructure/ Dockerfile das imagens de produção, papéis do banco para dev e CI, configuração do S3 local
 docs/           Especificação, ADRs, inventário de privacidade
 ```

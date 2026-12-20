@@ -307,3 +307,37 @@ a.button {
     flex-wrap: wrap;
   }
 }
+
+/* S3: eventos e estrutura esportiva */
+.badge.danger {
+  color: var(--danger);
+}
+.tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+.inline-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: flex-end;
+}
+.conditions,
+.issues,
+.assessment {
+  padding-left: 1.25rem;
+}
+.conditions li,
+.issues li,
+.assessment li {
+  margin: 0.4rem 0;
+}
+textarea {
+  font: inherit;
+  font-family: ui-monospace, monospace;
+  width: 100%;
+  padding: 0.5rem;
+  border-radius: 0.375rem;
+  border: 1px solid var(--border, #ccc);
+}

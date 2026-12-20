@@ -75,6 +75,15 @@ Ver [SPORTS-ENGINE.md](../02-ARCHITECTURE/SPORTS-ENGINE.md). Pontos de modelagem
 - `registration_categories (registration_id, category_version_id, assigned_by SYSTEM|PARTICIPANT|STAFF)`, com
   `UNIQUE (registration_id, classification_group)` para classificação.
 - `registrations.facts_snapshot JSONB`: fatos usados na avaliação.
+- Versões (ADR-0024): a vigente é editada no lugar até ser usada por uma inscrição; depois nasce a seguinte. Os
+  gatilhos `crm_forbid_used_division_version` e `crm_forbid_used_category_version` recusam `UPDATE`/`DELETE` de versão
+  referenciada. `divisions`, `categories`, `form_fields` e `events` têm `version` para `ETag`/`If-Match`.
+- Nomes de divisão (por evento) e de categoria (por divisão) são únicos sem diferenciar maiúsculas entre os não
+  arquivados (índices únicos parciais sobre `lower(name)`). `form_fields` tem CHECK de saúde fora de regras e de formato
+  da chave.
+- `sports` é semeada pela migração com ids fixos (ADR-0023); `app_user` e `app_worker` só leem `sports` e
+  `sport_templates`. O slug do evento é único na plataforma: a checagem antes de gravar usa
+  `crm_event_slug_taken(slug)` (`SECURITY DEFINER`), porque a RLS esconde os eventos das outras organizações.
 
 ## 5. Vagas e concorrência
 
