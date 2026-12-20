@@ -452,6 +452,198 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/sports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CatalogController_sports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EventsController_list"];
+        put?: never;
+        post: operations["EventsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/events/{eventId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EventsController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["EventsController_update"];
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/events/{eventId}/divisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StructureController_list"];
+        put?: never;
+        post: operations["StructureController_createDivision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/events/{eventId}/divisions/{divisionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StructureController_getDivision"];
+        put?: never;
+        post?: never;
+        delete: operations["StructureController_archiveDivision"];
+        options?: never;
+        head?: never;
+        patch: operations["StructureController_updateDivision"];
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/events/{eventId}/divisions/{divisionId}/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["StructureController_createCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/events/{eventId}/divisions/{divisionId}/categories/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["StructureController_generate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/events/{eventId}/divisions/{divisionId}/categories/{categoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["StructureController_archiveCategory"];
+        options?: never;
+        head?: never;
+        patch: operations["StructureController_updateCategory"];
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/events/{eventId}/structure/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StructureController_check"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/events/{eventId}/structure/test-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["StructureController_testProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/events/{eventId}/form-fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FormFieldsController_list"];
+        put?: never;
+        post: operations["FormFieldsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/events/{eventId}/form-fields/{fieldId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["FormFieldsController_archive"];
+        options?: never;
+        head?: never;
+        patch: operations["FormFieldsController_update"];
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -871,6 +1063,520 @@ export interface components {
                 nextCursor?: string | null;
                 total?: number;
             };
+        };
+        SportCatalogEnvelope: {
+            data: {
+                slug: string;
+                name: string;
+                templates: {
+                    key: string;
+                    version: number;
+                    name: string;
+                    description: string;
+                    divisions: {
+                        name: string;
+                        categories: number;
+                    }[];
+                }[];
+            }[];
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        EventListEnvelope: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                slug: string;
+                name: string;
+                description: string | null;
+                sport: {
+                    slug: string;
+                    name: string;
+                };
+                /** @enum {string} */
+                status: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED" | "ARCHIVED";
+                timezone: string;
+                /** Format: date-time */
+                startsAt: string;
+                endsAt: string | null;
+                venue: {
+                    name: string;
+                    address?: string;
+                    city: string;
+                    state: string;
+                    /** @default BR */
+                    country: string;
+                };
+                /** Format: date-time */
+                registrationOpensAt: string;
+                /** Format: date-time */
+                registrationClosesAt: string;
+                capacity: number | null;
+                sportSexValues: string[];
+                templateKey: string | null;
+                version: number;
+                /** Format: date-time */
+                createdAt: string;
+            }[];
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        CreateEventDto: {
+            name: string;
+            description?: string;
+            /** @default America/Sao_Paulo */
+            timezone: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt?: string;
+            venue: {
+                name: string;
+                address?: string;
+                city: string;
+                state: string;
+                /** @default BR */
+                country: string;
+            };
+            /** Format: date-time */
+            registrationOpensAt: string;
+            /** Format: date-time */
+            registrationClosesAt: string;
+            capacity?: number;
+            /**
+             * @default [
+             *       "M",
+             *       "F"
+             *     ]
+             */
+            sportSexValues: string[];
+            slug: string;
+            sportSlug: string;
+            templateKey?: string;
+        };
+        EventEnvelope: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                slug: string;
+                name: string;
+                description: string | null;
+                sport: {
+                    slug: string;
+                    name: string;
+                };
+                /** @enum {string} */
+                status: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED" | "ARCHIVED";
+                timezone: string;
+                /** Format: date-time */
+                startsAt: string;
+                endsAt: string | null;
+                venue: {
+                    name: string;
+                    address?: string;
+                    city: string;
+                    state: string;
+                    /** @default BR */
+                    country: string;
+                };
+                /** Format: date-time */
+                registrationOpensAt: string;
+                /** Format: date-time */
+                registrationClosesAt: string;
+                capacity: number | null;
+                sportSexValues: string[];
+                templateKey: string | null;
+                version: number;
+                /** Format: date-time */
+                createdAt: string;
+            };
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        UpdateEventDto: {
+            name?: string;
+            description?: string | null;
+            timezone?: string;
+            /** Format: date-time */
+            startsAt?: string;
+            endsAt?: string | null;
+            venue?: {
+                name: string;
+                address?: string;
+                city: string;
+                state: string;
+                /** @default BR */
+                country: string;
+            };
+            /** Format: date-time */
+            registrationOpensAt?: string;
+            /** Format: date-time */
+            registrationClosesAt?: string;
+            capacity?: number | null;
+            sportSexValues?: string[];
+        };
+        DivisionListEnvelope: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                entryType: "INDIVIDUAL" | "TEAM";
+                sortOrder: number;
+                capacity: number | null;
+                version: number;
+                currentVersion: {
+                    /** Format: uuid */
+                    id: string;
+                    version: number;
+                    /** @enum {string} */
+                    ageReference: "EVENT_DATE" | "YEAR_END" | "FIXED_DATE";
+                    ageReferenceDate: string | null;
+                    eligibility: unknown | null;
+                    team: unknown | null;
+                };
+                categories: {
+                    /** Format: uuid */
+                    id: string;
+                    /** @enum {string} */
+                    kind: "ENTRY" | "CLASSIFICATION";
+                    group: string | null;
+                    name: string;
+                    sortOrder: number;
+                    version: number;
+                    currentVersion: {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        eligibility: unknown | null;
+                        capacity: number | null;
+                    };
+                }[];
+            }[];
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        CreateDivisionDto: {
+            name: string;
+            /**
+             * @default EVENT_DATE
+             * @enum {string}
+             */
+            ageReference: "EVENT_DATE" | "YEAR_END" | "FIXED_DATE";
+            /** Format: date */
+            ageReferenceDate?: string;
+            eligibility?: unknown | null;
+            team?: {
+                minMembers: number;
+                maxMembers: number;
+                memberRule?: unknown;
+                teamRule?: unknown;
+                /** @default [] */
+                staffRoles: string[];
+                /** Format: date-time */
+                membersDeadline?: string;
+            } | null;
+            capacity?: number | null;
+            sortOrder?: number;
+            /**
+             * @default INDIVIDUAL
+             * @enum {string}
+             */
+            entryType: "INDIVIDUAL" | "TEAM";
+        };
+        DivisionEnvelope: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                entryType: "INDIVIDUAL" | "TEAM";
+                sortOrder: number;
+                capacity: number | null;
+                version: number;
+                currentVersion: {
+                    /** Format: uuid */
+                    id: string;
+                    version: number;
+                    /** @enum {string} */
+                    ageReference: "EVENT_DATE" | "YEAR_END" | "FIXED_DATE";
+                    ageReferenceDate: string | null;
+                    eligibility: unknown | null;
+                    team: unknown | null;
+                };
+                categories: {
+                    /** Format: uuid */
+                    id: string;
+                    /** @enum {string} */
+                    kind: "ENTRY" | "CLASSIFICATION";
+                    group: string | null;
+                    name: string;
+                    sortOrder: number;
+                    version: number;
+                    currentVersion: {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        eligibility: unknown | null;
+                        capacity: number | null;
+                    };
+                }[];
+            };
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        UpdateDivisionDto: {
+            name?: string;
+            /** @enum {string} */
+            ageReference?: "EVENT_DATE" | "YEAR_END" | "FIXED_DATE";
+            ageReferenceDate?: string | null;
+            eligibility?: unknown | null;
+            team?: {
+                minMembers: number;
+                maxMembers: number;
+                memberRule?: unknown;
+                teamRule?: unknown;
+                /** @default [] */
+                staffRoles: string[];
+                /** Format: date-time */
+                membersDeadline?: string;
+            } | null;
+            capacity?: number | null;
+            sortOrder?: number;
+        };
+        CreateCategoryDto: {
+            name: string;
+            group?: string | null;
+            eligibility?: unknown | null;
+            capacity?: number | null;
+            sortOrder?: number;
+            /** @enum {string} */
+            kind: "ENTRY" | "CLASSIFICATION";
+        };
+        CategoryEnvelope: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                kind: "ENTRY" | "CLASSIFICATION";
+                group: string | null;
+                name: string;
+                sortOrder: number;
+                version: number;
+                currentVersion: {
+                    /** Format: uuid */
+                    id: string;
+                    version: number;
+                    eligibility: unknown | null;
+                    capacity: number | null;
+                };
+            };
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        GenerateCategoriesDto: {
+            generator: {
+                /** @constant */
+                type: "ageBands";
+                group: string;
+                from: number;
+                to: number;
+                step: number;
+                sexes: string[];
+                openEndedFrom?: number;
+                sexLabels?: {
+                    [key: string]: string;
+                };
+            };
+            /** @default false */
+            commit: boolean;
+        };
+        GeneratedEnvelope: {
+            data: {
+                categories: {
+                    /** @constant */
+                    kind: "CLASSIFICATION";
+                    group: string;
+                    name: string;
+                    eligibility: unknown;
+                }[];
+                committed: boolean;
+            };
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        UpdateCategoryDto: {
+            name?: string;
+            group?: string | null;
+            eligibility?: unknown | null;
+            capacity?: number | null;
+            sortOrder?: number;
+        };
+        StructureCheckEnvelope: {
+            data: {
+                blocking: boolean;
+                divisions: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    blocking: boolean;
+                    issues: {
+                        /** @enum {string} */
+                        severity: "BLOCK" | "WARN";
+                        code: string;
+                        message: string;
+                        categories?: string[];
+                    }[];
+                }[];
+            };
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        TestProfileDto: {
+            /** Format: date */
+            birthDate?: string;
+            sportSex?: string;
+            nationality?: string;
+            isPcd?: boolean;
+            fields?: {
+                [key: string]: string | number | boolean;
+            };
+        };
+        TestProfileEnvelope: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                eligible: boolean;
+                reasons: {
+                    code: string;
+                    fact?: string;
+                    message: string;
+                }[];
+                /** Format: date */
+                referenceDate: string;
+                categories: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    /** @enum {string} */
+                    kind: "ENTRY" | "CLASSIFICATION";
+                    group: string | null;
+                    eligible: boolean | null;
+                    reasons: {
+                        code: string;
+                        fact?: string;
+                        message: string;
+                    }[];
+                }[];
+            }[];
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        FormFieldListEnvelope: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                key: string;
+                label: string;
+                /** @enum {string} */
+                type: "TEXT" | "NUMBER" | "DECIMAL" | "DATE" | "SELECT" | "MULTI_SELECT" | "BOOLEAN" | "FILE";
+                options: string[] | null;
+                required: boolean;
+                /** @enum {string} */
+                dataClass: "COMMON" | "SENSITIVE" | "HEALTH";
+                purpose: string;
+                usableInRules: boolean;
+                divisionId: string | null;
+                sortOrder: number;
+                version: number;
+            }[];
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        CreateFormFieldDto: {
+            label: string;
+            /** @default false */
+            required: boolean;
+            /**
+             * @default COMMON
+             * @enum {string}
+             */
+            dataClass: "COMMON" | "SENSITIVE" | "HEALTH";
+            purpose: string;
+            /** @default false */
+            usableInRules: boolean;
+            options?: string[];
+            sortOrder?: number;
+            key: string;
+            /** @enum {string} */
+            type: "TEXT" | "NUMBER" | "DECIMAL" | "DATE" | "SELECT" | "MULTI_SELECT" | "BOOLEAN" | "FILE";
+            /** Format: uuid */
+            divisionId?: string;
+        };
+        FormFieldEnvelope: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                key: string;
+                label: string;
+                /** @enum {string} */
+                type: "TEXT" | "NUMBER" | "DECIMAL" | "DATE" | "SELECT" | "MULTI_SELECT" | "BOOLEAN" | "FILE";
+                options: string[] | null;
+                required: boolean;
+                /** @enum {string} */
+                dataClass: "COMMON" | "SENSITIVE" | "HEALTH";
+                purpose: string;
+                usableInRules: boolean;
+                divisionId: string | null;
+                sortOrder: number;
+                version: number;
+            };
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        UpdateFormFieldDto: {
+            label?: string;
+            required?: boolean;
+            /** @enum {string} */
+            dataClass?: "COMMON" | "SENSITIVE" | "HEALTH";
+            purpose?: string;
+            usableInRules?: boolean;
+            options?: string[];
+            sortOrder?: number;
         };
         HealthEnvelopeDto: {
             data: {
@@ -1615,6 +2321,505 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditLogListEnvelope"];
+                };
+            };
+        };
+    };
+    CatalogController_sports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SportCatalogEnvelope"];
+                };
+            };
+        };
+    };
+    EventsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventListEnvelope"];
+                };
+            };
+        };
+    };
+    EventsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateEventDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventEnvelope"];
+                };
+            };
+        };
+    };
+    EventsController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventEnvelope"];
+                };
+            };
+        };
+    };
+    EventsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateEventDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventEnvelope"];
+                };
+            };
+        };
+    };
+    StructureController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DivisionListEnvelope"];
+                };
+            };
+        };
+    };
+    StructureController_createDivision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDivisionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DivisionEnvelope"];
+                };
+            };
+        };
+    };
+    StructureController_getDivision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                divisionId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DivisionEnvelope"];
+                };
+            };
+        };
+    };
+    StructureController_archiveDivision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                divisionId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StructureController_updateDivision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                divisionId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDivisionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DivisionEnvelope"];
+                };
+            };
+        };
+    };
+    StructureController_createCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                divisionId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCategoryDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryEnvelope"];
+                };
+            };
+        };
+    };
+    StructureController_generate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                divisionId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateCategoriesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeneratedEnvelope"];
+                };
+            };
+        };
+    };
+    StructureController_archiveCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                divisionId: string;
+                categoryId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StructureController_updateCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                divisionId: string;
+                categoryId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCategoryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryEnvelope"];
+                };
+            };
+        };
+    };
+    StructureController_check: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StructureCheckEnvelope"];
+                };
+            };
+        };
+    };
+    StructureController_testProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestProfileDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestProfileEnvelope"];
+                };
+            };
+        };
+    };
+    FormFieldsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormFieldListEnvelope"];
+                };
+            };
+        };
+    };
+    FormFieldsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFormFieldDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormFieldEnvelope"];
+                };
+            };
+        };
+    };
+    FormFieldsController_archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                fieldId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FormFieldsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                fieldId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFormFieldDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormFieldEnvelope"];
                 };
             };
         };

@@ -6,8 +6,9 @@ type Db = PrismaClient | Prisma.TransactionClient;
 
 const unique = () => uuidv7().replace(/-/g, '').slice(-10);
 
+/** As modalidades vêm da migração (o papel da aplicação não grava em `sports`). */
 export async function createSport(db: Db) {
-  return db.sport.create({ data: { id: uuidv7(), slug: `sport-${unique()}`, name: 'Corrida de rua' } });
+  return db.sport.findUniqueOrThrow({ where: { slug: 'road-running' } });
 }
 
 /** Precisa rodar com `app.organization_id` igual ao id gerado (a RLS confere no INSERT). */

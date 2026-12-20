@@ -527,6 +527,10 @@ model Event {
   reservationMinutesCard Int         @default(15) @map("reservation_minutes_card")
   policies               Json        @default("{}") // cancelamento, transferência, troca de categoria
   passServiceFeeToBuyer  Boolean     @default(false) @map("pass_service_fee_to_buyer")
+  capacity               Int? // vagas totais do evento (opcional, PRD RF11)
+  sportSexValues         String[]    @default(["M", "F"]) @map("sport_sex_values") // SPORTS-ENGINE §4
+  templateKey            String?     @map("template_key") // modelo aplicado na criação, só registro
+  version                Int         @default(1) // ETag (API §2.6)
   publishedAt            DateTime?   @map("published_at")
   cancelledAt            DateTime?   @map("cancelled_at")
   createdAt              DateTime    @default(now()) @map("created_at")
@@ -573,7 +577,9 @@ model FormField {
   purpose        String // finalidade exibida ao participante (LGPD)
   usableInRules  Boolean   @default(false) @map("usable_in_rules")
   sortOrder      Int       @default(0) @map("sort_order")
+  version        Int       @default(1) // ETag (API §2.6)
   archivedAt     DateTime? @map("archived_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
 
   event    Event                @relation(fields: [eventId], references: [id])
   division Division?            @relation(fields: [divisionId], references: [id])
@@ -590,8 +596,12 @@ model Division {
   name             String
   entryType        EntryType @map("entry_type")
   sortOrder        Int       @default(0) @map("sort_order")
+  capacity         Int? // vagas declaradas; o inventário nasce no S4
+  version          Int       @default(1) // ETag (API §2.6)
   currentVersionId String?   @unique @map("current_version_id") @db.Uuid
   archivedAt       DateTime? @map("archived_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
 
   event          Event             @relation(fields: [eventId], references: [id])
   currentVersion DivisionVersion?  @relation("DivisionCurrentVersion", fields: [currentVersionId], references: [id])
@@ -633,8 +643,10 @@ model Category {
   classificationGroup String?      @map("classification_group") // obrigatório quando CLASSIFICATION
   name                String
   sortOrder           Int          @default(0) @map("sort_order")
+  version             Int          @default(1) // ETag (API §2.6)
   currentVersionId    String?      @unique @map("current_version_id") @db.Uuid
   archivedAt          DateTime?    @map("archived_at")
+  createdAt           DateTime     @default(now()) @map("created_at")
 
   division       Division          @relation(fields: [divisionId], references: [id])
   currentVersion CategoryVersion?  @relation("CategoryCurrentVersion", fields: [currentVersionId], references: [id])

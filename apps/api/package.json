@@ -17,6 +17,8 @@
   "dependencies": {
     "@crm/crypto": "workspace:*",
     "@crm/shared-types": "workspace:*",
+    "@crm/sport-configurations": "workspace:*",
+    "@crm/sport-engine": "workspace:*",
     "@crm/validation": "workspace:*",
     "@nestjs/common": "^11.1.0",
     "@nestjs/core": "^11.1.0",

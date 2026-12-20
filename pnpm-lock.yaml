@@ -46,6 +46,12 @@ importers:
       '@crm/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
+      '@crm/sport-configurations':
+        specifier: workspace:*
+        version: link:../../packages/sport-configurations
+      '@crm/sport-engine':
+        specifier: workspace:*
+        version: link:../../packages/sport-engine
       '@crm/validation':
         specifier: workspace:*
         version: link:../../packages/validation
@@ -146,6 +152,12 @@ importers:
       '@crm/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
+      '@crm/sport-configurations':
+        specifier: workspace:*
+        version: link:../../packages/sport-configurations
+      '@crm/sport-engine':
+        specifier: workspace:*
+        version: link:../../packages/sport-engine
       '@crm/validation':
         specifier: workspace:*
         version: link:../../packages/validation
@@ -260,13 +272,40 @@ importers:
         specifier: ^4.1.12
         version: 4.1.12(@types/node@22.20.8)(jsdom@27.4.0(@noble/hashes@1.8.2))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(terser@5.51.4))
 
-  packages/sport-configurations: {}
+  packages/sport-configurations:
+    dependencies:
+      '@crm/sport-engine':
+        specifier: workspace:*
+        version: link:../sport-engine
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@types/node@22.20.8)(jsdom@27.4.0(@noble/hashes@1.8.2))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(terser@5.51.4))
+
+  packages/sport-engine:
+    dependencies:
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      fast-check:
+        specifier: ^5.0.1
+        version: 5.0.1
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@types/node@22.20.8)(jsdom@27.4.0(@noble/hashes@1.8.2))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(terser@5.51.4))
 
   packages/validation:
     dependencies:
       '@crm/shared-types':
         specifier: workspace:*
         version: link:../shared-types
+      '@crm/sport-engine':
+        specifier: workspace:*
+        version: link:../sport-engine
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -2297,6 +2336,10 @@ packages:
     resolution: {integrity: sha512-h5+1OzzfCC3Ef7VbtKdcv7zsstUQwUDlYpUTvjeUsJAssPgLn7QzbboPtL5ro04Mq0rPOsMzl7q5hIbRs2wD1A==}
     engines: {node: '>=8.0.0'}
 
+  fast-check@5.0.1:
+    resolution: {integrity: sha512-QhqzI5HwDBlYie0+RelgFvb/M8vadSaq23nAGsVU8KDYrVAog+2xMJ7OOLLhQEsCR4hjQ+UMSNMXaBBnKjZ7fA==}
+    engines: {node: '>=22.12.0'}
+
   fast-copy@4.3.5:
     resolution: {integrity: sha512-4keNYP87PnJfBT+SpiiX+/sYoLxEgzLb4E57vyRW38Stig7vS7RTMllcwHqOeUwJLd/f6m0dTuAHwOhYgqEUew==}
 
@@ -3073,6 +3116,9 @@ packages:
 
   pure-rand@6.1.0:
     resolution: {integrity: sha512-bVWawvoZoBYpp6yIoQtQXHZjmz35RSVHnUOTefl8Vcjr8snTPY1wnpSPMWekcFwbxI6gtmT7rSYPFvz71ldiOA==}
+
+  pure-rand@8.4.2:
+    resolution: {integrity: sha512-vvuOGgcuPJAirlHvuQw1TrOiw7ptaIXXmIbNuiNOY6lNGJJH49PQ1Kj4nd783nPdQhQdicgOjVI2yI/9BD6/Ng==}
 
   qrcode@1.5.4:
     resolution: {integrity: sha512-1ca71Zgiu6ORjHqFBDpnSMTR2ReToX4l1Au1VFLyVeBTFavzQnv5JxMFr3ukHVKpSrSA2MCk0lNJSykjUfz7Zg==}
@@ -5778,6 +5824,10 @@ snapshots:
     dependencies:
       pure-rand: 6.1.0
 
+  fast-check@5.0.1:
+    dependencies:
+      pure-rand: 8.4.2
+
   fast-copy@4.3.5: {}
 
   fast-deep-equal@3.1.3: {}
@@ -6546,6 +6596,8 @@ snapshots:
   punycode@2.3.1: {}
 
   pure-rand@6.1.0: {}
+
+  pure-rand@8.4.2: {}
 
   qrcode@1.5.4:
     dependencies:
