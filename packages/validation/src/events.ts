@@ -7,7 +7,7 @@ import {
   type Rule,
   type TeamRule,
 } from '@crm/sport-engine';
-import { dateTimeSchema, uuidSchema } from './primitives.js';
+import { dateTimeSchema, moneySchema, uuidSchema } from './primitives.js';
 
 /**
  * Eventos e estrutura esportiva (API §5.2; SPORTS-ENGINE). As regras chegam como JSON e são validadas pela gramática
@@ -138,6 +138,8 @@ export const updateEventRequestSchema = z
     registrationClosesAt: dateTimeSchema.optional(),
     capacity: z.int().min(1).max(1_000_000).nullable().optional(),
     sportSexValues: sportSexValuesSchema.optional(),
+    /** Cortesias que o evento pode emitir (PRD RF27). */
+    courtesyLimit: z.int().min(0).max(100_000).nullable().optional(),
   })
   .refine((v) => Object.keys(v).length > 0, { error: 'Nada para alterar' })
   .superRefine(checkDates);
@@ -167,6 +169,11 @@ export const eventResponseSchema = z.object({
   capacity: z.int().nullable(),
   sportSexValues: z.array(z.string()),
   templateKey: z.string().nullable(),
+  courtesyLimit: z.int().nullable(),
+  registrationPaused: z.boolean(),
+  publishedAt: dateTimeSchema.nullable(),
+  /** Situação das inscrições agora (PRD §5.2.1), calculada. */
+  situation: z.enum(['NOT_OPEN', 'OPEN', 'SOLD_OUT', 'PAUSED', 'CLOSED']),
   version: z.int(),
   createdAt: dateTimeSchema,
 });
@@ -247,6 +254,13 @@ const categoryFields = {
   group: z.string().trim().min(1).max(40).nullable().optional(),
   eligibility: ruleOrTeamRuleInputSchema.nullable().optional(),
   capacity: z.int().min(1).max(1_000_000).nullable().optional(),
+  /** Preço próprio da categoria de inscrição, no lugar do preço do lote (PRD §7.3). */
+  priceOverride: moneySchema
+    .refine((m) => m.amount >= 0 && m.amount <= 100_000_000, {
+      error: 'Preço entre R$ 0,00 e R$ 1.000.000,00',
+    })
+    .nullable()
+    .optional(),
   sortOrder: z.int().min(0).max(10_000).optional(),
 };
 
@@ -259,6 +273,10 @@ export const createCategoryRequestSchema = z
   .refine((c) => c.kind !== 'ENTRY' || !c.group, {
     error: 'Grupo só vale para categorias de classificação',
     path: ['group'],
+  })
+  .refine((c) => c.kind === 'ENTRY' || !c.priceOverride, {
+    error: 'Só categoria de inscrição tem preço próprio',
+    path: ['priceOverride'],
   });
 
 export const updateCategoryRequestSchema = z
@@ -286,6 +304,7 @@ export const categoryResponseSchema = z.object({
     version: z.int(),
     eligibility: json.nullable(),
     capacity: z.int().nullable(),
+    priceOverride: moneySchema.nullable(),
   }),
 });
 

@@ -12,8 +12,10 @@ Marco **M1 (fundação)** atingido com os sprints S0 a S2: identidade e sessão 
 CSRF, MFA TOTP com step-up, limites no Redis, auditoria, e-mail por outbox) e organizações com RBAC (cadastro PF/PJ com
 documento cifrado por organização e aceite do DPA, papéis padrão e personalizados, convites, isolamento entre
 organizações testado em todas as rotas). S3 entregue: eventos criados a partir de modelos (corrida de rua, jiu-jitsu),
-motor de regras de elegibilidade com verificação da estrutura, versões imutáveis e "testar perfil". Próximo: S4
-(preços, documentos e página pública). Os documentos abaixo são a especificação que o código segue.
+motor de regras de elegibilidade com verificação da estrutura, versões imutáveis e "testar perfil". S4 entregue: lotes,
+inventário, cupons, documentos versionados, publicação com validação, pausa e página pública em `/e/{slug}` com cache,
+vagas em faixas, elegibilidade e cotação (modelos de futsal e triathlon incluídos); falta a decisão do gateway (S4-09).
+Próximo: S5 (inscrição e pedido). Os documentos abaixo são a especificação que o código segue.
 
 | Documento | Conteúdo | Status |
 |---|---|---|

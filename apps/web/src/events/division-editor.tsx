@@ -6,6 +6,7 @@ import { FormAlert } from '../lib/fields.js';
 import { call, callEmpty, problemMessage } from '../lib/problem.js';
 import { useCan, useOrg } from '../org/org-context.js';
 import { StructureCheckPanel } from './event-page.js';
+import { BatchesPanel } from './pricing-sections.js';
 import { RuleBuilder, factOptions, toConditions, type AnyRule } from './rule-builder.js';
 import { ifMatch, useDivisions, useEvent, useFormFields, useInvalidateStructure } from './use-events.js';
 
@@ -412,7 +413,15 @@ function CategoriesTab({
   );
 }
 
-function CapacityTab({ eventId, division }: { eventId: string; division: DivisionResponse }) {
+function CapacityTab({
+  eventId,
+  division,
+  timezone,
+}: {
+  eventId: string;
+  division: DivisionResponse;
+  timezone: string;
+}) {
   const me = useOrg();
   const client = useApi();
   const canEdit = useCan('events.update');
@@ -448,7 +457,7 @@ function CapacityTab({ eventId, division }: { eventId: string; division: Divisio
       )}
       <FormAlert message={saver.failure} />
       {saver.saved && <p role="status">Vagas salvas.</p>}
-      <p className="hint">Lotes e preços chegam na próxima etapa (S4).</p>
+      <BatchesPanel eventId={eventId} divisionId={division.id} timezone={timezone} />
     </div>
   );
 }
@@ -498,7 +507,9 @@ export function DivisionEditorPage() {
           sexes={event.data!.sportSexValues}
         />
       )}
-      {tab === 'capacity' && <CapacityTab eventId={eventId} division={division} />}
+      {tab === 'capacity' && (
+        <CapacityTab eventId={eventId} division={division} timezone={event.data!.timezone} />
+      )}
       <StructureCheckPanel eventId={eventId} />
     </>
   );

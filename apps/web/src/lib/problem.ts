@@ -73,6 +73,9 @@ const MESSAGES: Partial<Record<ApiProblem['code'], string>> = {
   ORGANIZATION_SUSPENDED: 'A organização está suspensa. Só leitura e exportações estão disponíveis.',
   PRECONDITION_FAILED: 'Outra pessoa alterou este item enquanto você editava. Recarregue e tente de novo.',
   BUSINESS_RULE: 'Não foi possível concluir: confira os dados.',
+  COUPON_INVALID: 'Cupom inválido.',
+  REGISTRATION_CLOSED: 'As inscrições não estão abertas agora.',
+  SOLD_OUT: 'Não há mais vagas.',
   SERVICE_UNAVAILABLE: 'Serviço temporariamente indisponível. Tente em instantes.',
 };
 
@@ -86,7 +89,8 @@ export function problemMessage(error: unknown): string {
   }
   // Regras de negócio e recusas com motivo trazem a mensagem do servidor, já em português (API §2.3).
   const detail = error.errors[0]?.message;
-  if (detail && (error.code === 'BUSINESS_RULE' || error.code === 'FORBIDDEN')) return detail;
+  if (detail && ['BUSINESS_RULE', 'FORBIDDEN', 'COUPON_INVALID', 'SOLD_OUT'].includes(error.code))
+    return detail;
   return MESSAGES[error.code] ?? 'Algo deu errado. Tente novamente.';
 }
 

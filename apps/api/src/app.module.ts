@@ -13,6 +13,7 @@ import { CommonModule } from './common/common.module';
 import { SecurityModule } from './common/security/security.module';
 import { IdentityModule } from './modules/identity/identity.module';
 import { EventsModule } from './modules/events/events.module';
+import { PublicCacheModule } from './modules/public/public-cache';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
 
 @Module({
@@ -21,6 +22,7 @@ import { OrganizationsModule } from './modules/organizations/organizations.modul
     AppLoggerModule,
     DatabaseModule,
     SecurityModule,
+    PublicCacheModule,
     CommonModule,
     IdentityModule,
     OrganizationsModule,

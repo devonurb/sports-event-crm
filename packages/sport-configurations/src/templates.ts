@@ -166,3 +166,96 @@ export const JIU_JITSU_ADULT: SportTemplateInput = {
   ],
   divisions: jiuJitsuDivisions,
 };
+
+export const FUTSAL_SUB17: SportTemplateInput = {
+  sport: 'futsal',
+  key: 'futsal-sub17',
+  version: 1,
+  name: 'Futsal Sub-17 Masculino',
+  description:
+    'Inscrição por equipe: 8 a 14 atletas até 17 anos completos no ano, com comissão técnica (técnico, preparador e massagista).',
+  formFields: [
+    {
+      key: 'position',
+      type: 'SELECT',
+      label: 'Posição',
+      purpose: 'Montar a súmula da equipe',
+      options: ['Goleiro', 'Fixo', 'Ala', 'Pivô'],
+    },
+  ],
+  divisions: [
+    {
+      name: 'Sub-17 Masculino',
+      entryType: 'TEAM',
+      ageReference: 'YEAR_END',
+      team: {
+        minMembers: 8,
+        maxMembers: 14,
+        memberRule: { all: [sex('M'), { fact: 'age', op: 'lte', value: 17 }] },
+        staffRoles: ['TECNICO', 'PREPARADOR', 'MASSAGISTA'],
+      },
+    },
+  ],
+};
+
+const triathlonDivision = (name: string, minAge: number) => ({
+  name,
+  entryType: 'INDIVIDUAL' as const,
+  ageReference: 'YEAR_END' as const,
+  eligibility: { fact: 'age', op: 'gte', value: minAge } as Rule,
+  categories: [
+    { kind: 'CLASSIFICATION' as const, group: 'geral', name: 'Geral Masculino', eligibility: sex('M') },
+    { kind: 'CLASSIFICATION' as const, group: 'geral', name: 'Geral Feminino', eligibility: sex('F') },
+  ],
+  generators: [
+    {
+      type: 'ageBands' as const,
+      group: 'faixa',
+      from: minAge,
+      to: 69,
+      step: 5,
+      sexes: ['M', 'F'],
+      openEndedFrom: 70,
+    },
+  ],
+});
+
+const count = (s: 'M' | 'F', op: 'gte' | 'eq', value: number) => ({ count: sex(s), op, value });
+
+export const TRIATHLON: SportTemplateInput = {
+  sport: 'triathlon',
+  key: 'triathlon-distancias',
+  version: 1,
+  name: 'Triathlon: Sprint, Olímpico, Meio Ironman e Revezamento',
+  description:
+    'Três distâncias individuais com faixas etárias de 5 em 5 anos (idade no fim do ano) e revezamento de 3 atletas: misto, masculino e feminino.',
+  formFields: [
+    {
+      key: 'federationId',
+      type: 'TEXT',
+      label: 'Número de federado (se houver)',
+      purpose: 'Conferir a filiação à federação',
+    },
+  ],
+  divisions: [
+    triathlonDivision('Sprint', 15),
+    triathlonDivision('Olímpico', 18),
+    triathlonDivision('Meio Ironman', 18),
+    {
+      name: 'Revezamento',
+      entryType: 'TEAM',
+      ageReference: 'YEAR_END',
+      team: {
+        minMembers: 3,
+        maxMembers: 3,
+        memberRule: { fact: 'age', op: 'gte', value: 16 },
+        staffRoles: [],
+      },
+      categories: [
+        { kind: 'ENTRY', name: 'Misto', eligibility: { all: [count('F', 'gte', 1), count('M', 'gte', 1)] } },
+        { kind: 'ENTRY', name: 'Masculino', eligibility: count('M', 'eq', 3) },
+        { kind: 'ENTRY', name: 'Feminino', eligibility: count('F', 'eq', 3) },
+      ],
+    },
+  ],
+};

@@ -7,6 +7,7 @@ import { call, problemMessage } from '../lib/problem.js';
 import { useCan, useOrg } from '../org/org-context.js';
 import { STATUS_LABELS } from './events-page.js';
 import { FormFieldsSection } from './form-fields-section.js';
+import { CouponsSection, DocumentsSection, PublicationSection } from './pricing-sections.js';
 import {
   useDivisions,
   useEvent,
@@ -254,12 +255,15 @@ export function EventPage() {
       </p>
       <p className="hint">
         Inscrições de {formatInZone(e.registrationOpensAt, e.timezone)} a{' '}
-        {formatInZone(e.registrationClosesAt, e.timezone)}. Endereço: /{e.slug}
+        {formatInZone(e.registrationClosesAt, e.timezone)}. Endereço público: /e/{e.slug}
       </p>
+      <PublicationSection event={e} />
       {divisions.data && <DivisionsSection eventId={eventId} divisions={divisions.data} />}
       {fields.data && (
         <FormFieldsSection eventId={eventId} fields={fields.data} divisions={divisions.data ?? []} />
       )}
+      <DocumentsSection eventId={eventId} />
+      <CouponsSection eventId={eventId} />
       <StructureCheckPanel eventId={eventId} />
       {fields.data && (
         <TestProfilePanel eventId={eventId} sportSexValues={e.sportSexValues} fields={fields.data} />

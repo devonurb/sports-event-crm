@@ -238,6 +238,7 @@ export class StructureService {
       name: input.name,
       eligibility: input.eligibility ?? null,
       capacity: input.capacity ?? null,
+      priceOverrideCents: input.priceOverride ? input.priceOverride.amount : null,
       sortOrder: input.sortOrder,
     });
     const saved = await assertStructureValid(tx, event, divisionId);
@@ -286,12 +287,24 @@ export class StructureService {
       }
     }
 
+    if (input.priceOverride && current.kind !== 'ENTRY') {
+      throw rule('PRICE_NOT_ALLOWED', 'priceOverride', 'Só categoria de inscrição tem preço próprio.');
+    }
     let newVersion: number | null = null;
-    if (input.eligibility !== undefined || input.capacity !== undefined) {
+    if (
+      input.eligibility !== undefined ||
+      input.capacity !== undefined ||
+      input.priceOverride !== undefined
+    ) {
       const values = {
         eligibility: asJson(input.eligibility !== undefined ? input.eligibility : v.eligibility),
         capacity: input.capacity !== undefined ? input.capacity : v.capacity,
-        priceOverrideCents: v.priceOverrideCents,
+        priceOverrideCents:
+          input.priceOverride !== undefined
+            ? input.priceOverride === null
+              ? null
+              : BigInt(input.priceOverride.amount)
+            : v.priceOverrideCents,
       };
       if (inUse) {
         const id = uuidv7();

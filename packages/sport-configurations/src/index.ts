@@ -1,9 +1,9 @@
 /**
  * Modelos de estrutura por modalidade (SPORTS-ENGINE §9). Modelos são pontos de partida copiados para o evento, nunca
- * regras impostas. Futsal e triathlon entram no S4 (S4-06).
+ * regras impostas.
  */
 import { sportTemplateSchema, type SportTemplate } from './schema.js';
-import { JIU_JITSU_ADULT, ROAD_RUNNING_5K_10K } from './templates.js';
+import { FUTSAL_SUB17, JIU_JITSU_ADULT, ROAD_RUNNING_5K_10K, TRIATHLON } from './templates.js';
 
 export * from './schema.js';
 
@@ -19,9 +19,12 @@ export const SPORTS = [
 export type SportSlug = (typeof SPORTS)[number]['slug'];
 
 /** Modelos validados na carga: um modelo inválido quebra o build e os testes, nunca a criação de um evento. */
-export const SPORT_TEMPLATES: readonly SportTemplate[] = [ROAD_RUNNING_5K_10K, JIU_JITSU_ADULT].map((t) =>
-  sportTemplateSchema.parse(t),
-);
+export const SPORT_TEMPLATES: readonly SportTemplate[] = [
+  ROAD_RUNNING_5K_10K,
+  JIU_JITSU_ADULT,
+  FUTSAL_SUB17,
+  TRIATHLON,
+].map((t) => sportTemplateSchema.parse(t));
 
 export function findTemplate(key: string): SportTemplate | undefined {
   return SPORT_TEMPLATES.find((t) => t.key === key);

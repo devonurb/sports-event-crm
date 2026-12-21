@@ -203,6 +203,25 @@ versão 2 e a inscrição continua na 1.
 de testes (inclui arredondamento por item); a página pública responde em < 200 ms com cache e não expõe números exatos
 de vagas.
 
+**Notas da execução (S4):**
+
+- Aceite coberto por `apps/api/test/int/pricing.int.test.ts`: publicar sem lote, regulamento, termo e aviso de
+  privacidade volta `422` com a lista; a cotação de 99,99 com cupom de 10% e taxa de 3,33% dá 90,00 + 3,00 por item
+  (desconto para baixo, taxa para cima), com categoria de preço próprio e item fora do cupom na mesma tabela (mais 10
+  casos no teste unitário de `pricing.ts`); a segunda leitura da página vem do Redis em < 200 ms, e o corpo não tem
+  `capacity`, `quantity`, `sold`, `reserved` nem `remaining` — vagas só em faixas.
+- S4-01: inventário (`inventory`) sincronizado na mesma transação de toda gravação que muda capacidade (evento,
+  divisão, categoria, lote); capacidade abaixo do já reservado/vendido → `CAPACITY_BELOW_USED`. Preço próprio da
+  categoria de inscrição (`priceOverride`) entrou na API de estrutura.
+- S4-02: cortesias só têm o limite por evento (`courtesyLimit`); emitir cortesia chega com a inscrição manual (S5). Limite
+  de usos por pessoa do cupom é conferido no pedido (S5), quando há identidade.
+- S4-03: documentos em Markdown; upload de PDF fica para quando houver armazenamento de arquivos no fluxo.
+- S4-04: avisos aos inscritos ao pausar ou mudar o evento (RF15) chegam com as inscrições (S5).
+- S4-05: superfície pública sem o papel `app_public` (ADR-0025).
+- S4-07: página pública renderizada no cliente em `/e/:slug`; pré-renderização para SEO fica para quando houver CDN
+  (ADR-0025). Seleção de eventos no convite segue pendente.
+- S4-09: **pendente — decisão do usuário** (gateway e conta sandbox).
+
 ### S5 — Inscrição e pedido (sem pagamento)  → **M2**
 
 | ID | Tarefa | Ref. |

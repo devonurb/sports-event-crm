@@ -10,6 +10,10 @@ import { ApiError } from '../../common/errors/api-error';
 import { TenantDb } from '../../database/tenant-db';
 import type { RequestMeta } from '../identity/request-context';
 import { uniqueViolation } from '../organizations/prisma-errors';
+import { PublicCache } from '../public/public-cache';
+import { availabilityFor } from '../pricing/availability';
+import { syncInventory } from '../pricing/inventory';
+import { registrationSituation, type RegistrationSituation } from '../pricing/pricing';
 import {
   asJson,
   assertStructureValid,
@@ -24,7 +28,7 @@ type EventRow = Prisma.EventGetPayload<{ include: typeof eventInclude }>;
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-export function toEventResponse(row: EventRow): EventResponse {
+export function toEventResponse(row: EventRow, situation: RegistrationSituation): EventResponse {
   return {
     id: row.id,
     slug: row.slug,
@@ -41,6 +45,10 @@ export function toEventResponse(row: EventRow): EventResponse {
     capacity: row.capacity,
     sportSexValues: row.sportSexValues,
     templateKey: row.templateKey,
+    courtesyLimit: row.courtesyLimit,
+    registrationPaused: row.registrationPaused,
+    publishedAt: row.publishedAt?.toISOString() ?? null,
+    situation,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
   };
@@ -60,13 +68,14 @@ function codePrefixFor(name: string): string {
 
 /**
  * Eventos (PRD RF10–RF12, S3-04): criação (opcionalmente a partir de um modelo), leitura e edição com `If-Match`.
- * Publicação, pausa e cancelamento chegam no S4 com lotes e inventário.
+ * Publicação e pausa ficam em `PublicationService`; cancelamento (reembolso em massa) chega com pagamentos.
  */
 @Injectable()
 export class EventsService {
   constructor(
     private readonly db: TenantDb,
     private readonly audit: AuditService,
+    private readonly cache: PublicCache,
   ) {}
 
   async list(actor: ActorContext): Promise<EventResponse[]> {
@@ -77,13 +86,25 @@ export class EventsService {
       orderBy: [{ startsAt: 'desc' }, { id: 'desc' }],
       take: 500,
     });
-    return rows.map(toEventResponse);
+    return this.withSituation(rows);
+  }
+
+  private async withSituation(rows: EventRow[]): Promise<EventResponse[]> {
+    const now = new Date();
+    const availability = await availabilityFor(
+      this.db.client(),
+      rows.map((r) => r.id),
+      now,
+    );
+    return rows.map((r) =>
+      toEventResponse(r, registrationSituation(r, availability.get(r.id)?.anyAvailable ?? false, now)),
+    );
   }
 
   async get(eventId: string): Promise<EventResponse> {
     const row = await this.db.client().event.findUnique({ where: { id: eventId }, include: eventInclude });
     if (!row) throw new ApiError('NOT_FOUND');
-    return toEventResponse(row);
+    return (await this.withSituation([row]))[0]!;
   }
 
   async create(actor: ActorContext, input: CreateEventRequest, meta: RequestMeta): Promise<EventResponse> {
@@ -188,6 +209,7 @@ export class EventsService {
       },
       meta,
     );
+    await syncInventory(tx, id);
     return this.get(id);
   }
 
@@ -230,6 +252,7 @@ export class EventsService {
       ...(input.registrationClosesAt !== undefined && { registrationClosesAt: next.closes }),
       ...(input.capacity !== undefined && { capacity: input.capacity }),
       ...(input.sportSexValues !== undefined && { sportSexValues: input.sportSexValues }),
+      ...(input.courtesyLimit !== undefined && { courtesyLimit: input.courtesyLimit }),
     };
     const { count } = await tx.event.updateMany({ where: { id: eventId, version }, data });
     if (count === 0) throw new ApiError('PRECONDITION_FAILED');
@@ -244,8 +267,11 @@ export class EventsService {
       for (const d of divisions) await assertStructureValid(tx, event, d.id);
     }
 
+    if (input.capacity !== undefined) await syncInventory(tx, eventId);
+
     const changed = Object.keys(input);
     await this.record(tx, actor, 'events.update', eventId, { changed }, meta);
+    await this.cache.bustEvent(current.slug);
     return this.get(eventId);
   }
 

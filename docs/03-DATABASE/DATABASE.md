@@ -303,7 +303,7 @@ e falha se alguma não tiver RLS habilitada e forçada.
 
 | Caminho | Como acessa |
 |---|---|
-| Página pública do evento | Papel `app_public` com política `SELECT` restrita a `events.status = 'PUBLISHED'` e colunas públicas (via view). |
+| Página pública do evento | `crm_public_event(slug)` e `crm_public_document_version(id)` (`SECURITY DEFINER`) dizem só a organização do evento visível; a leitura roda com o contexto dela, em transação `READ ONLY`, e projeta só campos públicos (ADR-0025). O papel `app_public` não é usado. |
 | Webhook / workers | Papel `app_worker`; o job resolve a organização pelo registro (`payments.organization_id`) e só então faz `set_config`. |
 | Portal do atleta | Política adicional `USING (athlete_account_id = current_setting('app.athlete_account_id', true)::uuid)` em `participants`, `registrations` e `orders`, somente leitura. |
 | Painel, antes de escolher a organização | Só `app.user_id`: políticas `own_memberships` (memberships da própria pessoa), `member_organizations` e `member_roles` (organizações e papéis das memberships ATIVAS dela), somente leitura. Usado por `GET /account` e para resolver `/orgs/{slug}`. |

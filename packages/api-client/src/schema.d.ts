@@ -644,6 +644,262 @@ export interface paths {
         patch: operations["FormFieldsController_update"];
         trace?: never;
     };
+    "/api/v1/orgs/{orgSlug}/events/{eventId}/divisions/{divisionId}/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BatchesController_list"];
+        put?: never;
+        post: operations["BatchesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/events/{eventId}/divisions/{divisionId}/batches/{batchId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["BatchesController_remove"];
+        options?: never;
+        head?: never;
+        patch: operations["BatchesController_update"];
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/events/{eventId}/coupons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CouponsController_list"];
+        put?: never;
+        post: operations["CouponsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/events/{eventId}/coupons/{couponId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["CouponsController_update"];
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/events/{eventId}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DocumentsController_list"];
+        put?: never;
+        post: operations["DocumentsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/events/{eventId}/documents/{documentId}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DocumentsController_addVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/events/{eventId}/publication-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicationController_check"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/events/{eventId}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicationController_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/events/{eventId}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicationController_pause"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/events/{eventId}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicationController_resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/events/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicController_event"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/events/{slug}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicController_availability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/events/{slug}/form": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicController_form"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/documents/{versionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicController_document"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/events/{slug}/eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicController_eligibility"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/events/{slug}/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicController_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -1117,6 +1373,11 @@ export interface components {
                 capacity: number | null;
                 sportSexValues: string[];
                 templateKey: string | null;
+                courtesyLimit: number | null;
+                registrationPaused: boolean;
+                publishedAt: string | null;
+                /** @enum {string} */
+                situation: "NOT_OPEN" | "OPEN" | "SOLD_OUT" | "PAUSED" | "CLOSED";
                 version: number;
                 /** Format: date-time */
                 createdAt: string;
@@ -1192,6 +1453,11 @@ export interface components {
                 capacity: number | null;
                 sportSexValues: string[];
                 templateKey: string | null;
+                courtesyLimit: number | null;
+                registrationPaused: boolean;
+                publishedAt: string | null;
+                /** @enum {string} */
+                situation: "NOT_OPEN" | "OPEN" | "SOLD_OUT" | "PAUSED" | "CLOSED";
                 version: number;
                 /** Format: date-time */
                 createdAt: string;
@@ -1223,6 +1489,7 @@ export interface components {
             registrationClosesAt?: string;
             capacity?: number | null;
             sportSexValues?: string[];
+            courtesyLimit?: number | null;
         };
         DivisionListEnvelope: {
             data: {
@@ -1259,6 +1526,11 @@ export interface components {
                         version: number;
                         eligibility: unknown | null;
                         capacity: number | null;
+                        priceOverride: {
+                            amount: number;
+                            /** @enum {string} */
+                            currency: "BRL";
+                        } | null;
                     };
                 }[];
             }[];
@@ -1331,6 +1603,11 @@ export interface components {
                         version: number;
                         eligibility: unknown | null;
                         capacity: number | null;
+                        priceOverride: {
+                            amount: number;
+                            /** @enum {string} */
+                            currency: "BRL";
+                        } | null;
                     };
                 }[];
             };
@@ -1364,6 +1641,11 @@ export interface components {
             group?: string | null;
             eligibility?: unknown | null;
             capacity?: number | null;
+            priceOverride?: {
+                amount: number;
+                /** @enum {string} */
+                currency: "BRL";
+            } | null;
             sortOrder?: number;
             /** @enum {string} */
             kind: "ENTRY" | "CLASSIFICATION";
@@ -1384,6 +1666,11 @@ export interface components {
                     version: number;
                     eligibility: unknown | null;
                     capacity: number | null;
+                    priceOverride: {
+                        amount: number;
+                        /** @enum {string} */
+                        currency: "BRL";
+                    } | null;
                 };
             };
             meta: {
@@ -1431,6 +1718,11 @@ export interface components {
             group?: string | null;
             eligibility?: unknown | null;
             capacity?: number | null;
+            priceOverride?: {
+                amount: number;
+                /** @enum {string} */
+                currency: "BRL";
+            } | null;
             sortOrder?: number;
         };
         StructureCheckEnvelope: {
@@ -1577,6 +1869,551 @@ export interface components {
             usableInRules?: boolean;
             options?: string[];
             sortOrder?: number;
+        };
+        BatchListEnvelope: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                divisionId: string;
+                name: string;
+                price: {
+                    amount: number;
+                    /** @enum {string} */
+                    currency: "BRL";
+                };
+                startsAt: string | null;
+                endsAt: string | null;
+                quantity: number | null;
+                sold: number;
+                reserved: number;
+                sortOrder: number;
+                active: boolean;
+                current: boolean;
+                version: number;
+            }[];
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        CreateBatchDto: {
+            name: string;
+            price: {
+                amount: number;
+                /** @enum {string} */
+                currency: "BRL";
+            };
+            startsAt?: string | null;
+            endsAt?: string | null;
+            quantity?: number | null;
+            sortOrder?: number;
+            active?: boolean;
+        };
+        BatchEnvelope: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                divisionId: string;
+                name: string;
+                price: {
+                    amount: number;
+                    /** @enum {string} */
+                    currency: "BRL";
+                };
+                startsAt: string | null;
+                endsAt: string | null;
+                quantity: number | null;
+                sold: number;
+                reserved: number;
+                sortOrder: number;
+                active: boolean;
+                current: boolean;
+                version: number;
+            };
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        UpdateBatchDto: {
+            name?: string;
+            price?: {
+                amount: number;
+                /** @enum {string} */
+                currency: "BRL";
+            };
+            startsAt?: string | null;
+            endsAt?: string | null;
+            quantity?: number | null;
+            sortOrder?: number;
+            active?: boolean;
+        };
+        CouponListEnvelope: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                /** @enum {string} */
+                type: "PERCENT" | "FIXED";
+                value: number;
+                maxUses: number | null;
+                maxUsesPerPerson: number | null;
+                usedCount: number;
+                minOrder: {
+                    amount: number;
+                    /** @enum {string} */
+                    currency: "BRL";
+                } | null;
+                divisionIds: string[];
+                startsAt: string | null;
+                endsAt: string | null;
+                active: boolean;
+                version: number;
+            }[];
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        CreateCouponDto: {
+            /** @enum {string} */
+            type: "PERCENT" | "FIXED";
+            value: number;
+            maxUses?: number | null;
+            maxUsesPerPerson?: number | null;
+            minOrder?: {
+                amount: number;
+                /** @enum {string} */
+                currency: "BRL";
+            } | null;
+            divisionIds?: string[];
+            startsAt?: string | null;
+            endsAt?: string | null;
+            active?: boolean;
+            code: string;
+        };
+        CouponEnvelope: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                /** @enum {string} */
+                type: "PERCENT" | "FIXED";
+                value: number;
+                maxUses: number | null;
+                maxUsesPerPerson: number | null;
+                usedCount: number;
+                minOrder: {
+                    amount: number;
+                    /** @enum {string} */
+                    currency: "BRL";
+                } | null;
+                divisionIds: string[];
+                startsAt: string | null;
+                endsAt: string | null;
+                active: boolean;
+                version: number;
+            };
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        UpdateCouponDto: {
+            value?: number;
+            maxUses?: number | null;
+            maxUsesPerPerson?: number | null;
+            minOrder?: {
+                amount: number;
+                /** @enum {string} */
+                currency: "BRL";
+            } | null;
+            divisionIds?: string[];
+            startsAt?: string | null;
+            endsAt?: string | null;
+            active?: boolean;
+        };
+        DocumentListEnvelope: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                kind: "REGULATION" | "LIABILITY_WAIVER" | "MINOR_AUTHORIZATION" | "PRIVACY_POLICY" | "OTHER";
+                title: string;
+                currentVersion: {
+                    /** Format: uuid */
+                    id: string;
+                    version: number;
+                    contentHash: string;
+                    /** Format: date-time */
+                    publishedAt: string;
+                };
+                versions: {
+                    /** Format: uuid */
+                    id: string;
+                    version: number;
+                    contentHash: string;
+                    /** Format: date-time */
+                    publishedAt: string;
+                }[];
+            }[];
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        CreateDocumentDto: {
+            /** @enum {string} */
+            kind: "REGULATION" | "LIABILITY_WAIVER" | "MINOR_AUTHORIZATION" | "PRIVACY_POLICY" | "OTHER";
+            title: string;
+            bodyMarkdown: string;
+        };
+        DocumentEnvelope: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                kind: "REGULATION" | "LIABILITY_WAIVER" | "MINOR_AUTHORIZATION" | "PRIVACY_POLICY" | "OTHER";
+                title: string;
+                currentVersion: {
+                    /** Format: uuid */
+                    id: string;
+                    version: number;
+                    contentHash: string;
+                    /** Format: date-time */
+                    publishedAt: string;
+                };
+                versions: {
+                    /** Format: uuid */
+                    id: string;
+                    version: number;
+                    contentHash: string;
+                    /** Format: date-time */
+                    publishedAt: string;
+                }[];
+            };
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        CreateDocumentVersionDto: {
+            bodyMarkdown: string;
+        };
+        PublicationCheckEnvelope: {
+            data: {
+                ready: boolean;
+                missing: {
+                    code: string;
+                    message: string;
+                }[];
+            };
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        EventStateEnvelope: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                slug: string;
+                name: string;
+                description: string | null;
+                sport: {
+                    slug: string;
+                    name: string;
+                };
+                /** @enum {string} */
+                status: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED" | "ARCHIVED";
+                timezone: string;
+                /** Format: date-time */
+                startsAt: string;
+                endsAt: string | null;
+                venue: {
+                    name: string;
+                    address?: string;
+                    city: string;
+                    state: string;
+                    /** @default BR */
+                    country: string;
+                };
+                /** Format: date-time */
+                registrationOpensAt: string;
+                /** Format: date-time */
+                registrationClosesAt: string;
+                capacity: number | null;
+                sportSexValues: string[];
+                templateKey: string | null;
+                courtesyLimit: number | null;
+                registrationPaused: boolean;
+                publishedAt: string | null;
+                /** @enum {string} */
+                situation: "NOT_OPEN" | "OPEN" | "SOLD_OUT" | "PAUSED" | "CLOSED";
+                version: number;
+                /** Format: date-time */
+                createdAt: string;
+            };
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        PublicEventEnvelope: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                slug: string;
+                name: string;
+                description: string | null;
+                sport: {
+                    slug: string;
+                    name: string;
+                };
+                /** @enum {string} */
+                status: "PUBLISHED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
+                timezone: string;
+                /** Format: date-time */
+                startsAt: string;
+                endsAt: string | null;
+                venue: {
+                    name: string;
+                    address?: string;
+                    city: string;
+                    state: string;
+                    country: string;
+                };
+                /** Format: date-time */
+                registrationOpensAt: string;
+                /** Format: date-time */
+                registrationClosesAt: string;
+                /** @enum {string} */
+                situation: "NOT_OPEN" | "OPEN" | "SOLD_OUT" | "PAUSED" | "CLOSED";
+                sportSexValues: string[];
+                organization: {
+                    name: string;
+                };
+                divisions: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    /** @enum {string} */
+                    entryType: "INDIVIDUAL" | "TEAM";
+                    /** @enum {string} */
+                    availability: "AVAILABLE" | "FEW_LEFT" | "SOLD_OUT" | "UNAVAILABLE";
+                    batch: {
+                        name: string;
+                        price: {
+                            amount: number;
+                            /** @enum {string} */
+                            currency: "BRL";
+                        };
+                        serviceFee: {
+                            amount: number;
+                            /** @enum {string} */
+                            currency: "BRL";
+                        };
+                        endsAt: string | null;
+                    } | null;
+                    entryCategories: {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                    }[];
+                }[];
+                documents: {
+                    /** @enum {string} */
+                    kind: "REGULATION" | "LIABILITY_WAIVER" | "MINOR_AUTHORIZATION" | "PRIVACY_POLICY" | "OTHER";
+                    title: string;
+                    /** Format: uuid */
+                    versionId: string;
+                }[];
+            };
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        PublicAvailabilityEnvelope: {
+            data: {
+                /** @enum {string} */
+                situation: "NOT_OPEN" | "OPEN" | "SOLD_OUT" | "PAUSED" | "CLOSED";
+                divisions: {
+                    /** Format: uuid */
+                    id: string;
+                    /** @enum {string} */
+                    availability: "AVAILABLE" | "FEW_LEFT" | "SOLD_OUT" | "UNAVAILABLE";
+                }[];
+            };
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        PublicFormEnvelope: {
+            data: {
+                /** Format: uuid */
+                divisionId: string;
+                fields: {
+                    key: string;
+                    label: string;
+                    type: string;
+                    options: string[] | null;
+                    required: boolean;
+                    /** @enum {string} */
+                    dataClass: "COMMON" | "SENSITIVE" | "HEALTH";
+                    purpose: string;
+                }[];
+            }[];
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        PublicDocumentEnvelope: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                version: number;
+                contentHash: string;
+                /** Format: date-time */
+                publishedAt: string;
+                /** Format: uuid */
+                documentId: string;
+                /** @enum {string} */
+                kind: "REGULATION" | "LIABILITY_WAIVER" | "MINOR_AUTHORIZATION" | "PRIVACY_POLICY" | "OTHER";
+                title: string;
+                bodyMarkdown: string;
+            };
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        EligibilityDto: {
+            /** Format: date */
+            birthDate: string;
+            sportSex: string;
+            nationality?: string;
+            isPcd?: boolean;
+            fields?: {
+                [key: string]: string | number | boolean;
+            };
+        };
+        PublicEligibilityEnvelope: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                eligible: boolean;
+                /** @enum {string} */
+                available: "AVAILABLE" | "FEW_LEFT" | "SOLD_OUT" | "UNAVAILABLE";
+                reasons: {
+                    code: string;
+                    fact?: string;
+                    message: string;
+                }[];
+                categories: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    /** @enum {string} */
+                    kind: "ENTRY" | "CLASSIFICATION";
+                    group: string | null;
+                    eligible: boolean | null;
+                    reasons: {
+                        code: string;
+                        fact?: string;
+                        message: string;
+                    }[];
+                }[];
+            }[];
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        QuoteDto: {
+            items: {
+                /** Format: uuid */
+                divisionId: string;
+                categoryId?: string | null;
+            }[];
+            couponCode?: string;
+        };
+        QuoteEnvelope: {
+            data: {
+                items: {
+                    /** Format: uuid */
+                    divisionId: string;
+                    categoryId: string | null;
+                    batchName: string;
+                    unitPrice: {
+                        amount: number;
+                        /** @enum {string} */
+                        currency: "BRL";
+                    };
+                    discount: {
+                        amount: number;
+                        /** @enum {string} */
+                        currency: "BRL";
+                    };
+                    serviceFee: {
+                        amount: number;
+                        /** @enum {string} */
+                        currency: "BRL";
+                    };
+                    total: {
+                        amount: number;
+                        /** @enum {string} */
+                        currency: "BRL";
+                    };
+                }[];
+                subtotal: {
+                    amount: number;
+                    /** @enum {string} */
+                    currency: "BRL";
+                };
+                discount: {
+                    amount: number;
+                    /** @enum {string} */
+                    currency: "BRL";
+                };
+                serviceFee: {
+                    amount: number;
+                    /** @enum {string} */
+                    currency: "BRL";
+                };
+                total: {
+                    amount: number;
+                    /** @enum {string} */
+                    currency: "BRL";
+                };
+                coupon: {
+                    code: string;
+                    applied: boolean;
+                } | null;
+            };
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
         };
         HealthEnvelopeDto: {
             data: {
@@ -2820,6 +3657,492 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FormFieldEnvelope"];
+                };
+            };
+        };
+    };
+    BatchesController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                divisionId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchListEnvelope"];
+                };
+            };
+        };
+    };
+    BatchesController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                divisionId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBatchDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchEnvelope"];
+                };
+            };
+        };
+    };
+    BatchesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                divisionId: string;
+                batchId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BatchesController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                divisionId: string;
+                batchId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBatchDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchEnvelope"];
+                };
+            };
+        };
+    };
+    CouponsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CouponListEnvelope"];
+                };
+            };
+        };
+    };
+    CouponsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCouponDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CouponEnvelope"];
+                };
+            };
+        };
+    };
+    CouponsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                couponId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCouponDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CouponEnvelope"];
+                };
+            };
+        };
+    };
+    DocumentsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentListEnvelope"];
+                };
+            };
+        };
+    };
+    DocumentsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDocumentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentEnvelope"];
+                };
+            };
+        };
+    };
+    DocumentsController_addVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                documentId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDocumentVersionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentEnvelope"];
+                };
+            };
+        };
+    };
+    PublicationController_check: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicationCheckEnvelope"];
+                };
+            };
+        };
+    };
+    PublicationController_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventStateEnvelope"];
+                };
+            };
+        };
+    };
+    PublicationController_pause: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventStateEnvelope"];
+                };
+            };
+        };
+    };
+    PublicationController_resume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventStateEnvelope"];
+                };
+            };
+        };
+    };
+    PublicController_event: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicEventEnvelope"];
+                };
+            };
+        };
+    };
+    PublicController_availability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicAvailabilityEnvelope"];
+                };
+            };
+        };
+    };
+    PublicController_form: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicFormEnvelope"];
+                };
+            };
+        };
+    };
+    PublicController_document: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicDocumentEnvelope"];
+                };
+            };
+        };
+    };
+    PublicController_eligibility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EligibilityDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicEligibilityEnvelope"];
+                };
+            };
+        };
+    };
+    PublicController_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteEnvelope"];
                 };
             };
         };

@@ -15,6 +15,7 @@ import { CreateEventPage, EventsPage } from './events/events-page.js';
 import { AcceptInvitationPage } from './org/accept-invitation-page.js';
 import { CreateOrganizationPage } from './org/create-organization-page.js';
 import { RolesPage } from './org/roles-page.js';
+import { PublicEventPage } from './public/public-event-page.js';
 import { TeamPage } from './org/team-page.js';
 
 function HomePage() {
@@ -70,6 +71,8 @@ export const routes: RouteObject[] = [
   { path: '/esqueci-senha', element: <ForgotPasswordPage /> },
   { path: '/redefinir-senha', element: <ResetPasswordPage /> },
   { path: '/convite', element: <AcceptInvitationPage /> },
+  // Página pública do evento: sem login (PRD RF13).
+  { path: '/e/:slug', element: <PublicEventPage /> },
   {
     element: <RequireAuth />,
     children: [

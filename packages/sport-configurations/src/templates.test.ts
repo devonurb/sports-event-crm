@@ -1,4 +1,4 @@
-import { verifyDivision, type FieldInfo } from '@crm/sport-engine';
+import { evaluate, evaluateTeam, verifyDivision, type FieldInfo, type TeamRule } from '@crm/sport-engine';
 import { describe, expect, it } from 'vitest';
 import { SPORTS, SPORT_TEMPLATES, expandTemplate, findTemplate } from './index.js';
 
@@ -14,6 +14,8 @@ describe('modelos', () => {
           name: d.name,
           entryType: d.entryType,
           eligibility: d.eligibility,
+          memberRule: d.team?.memberRule ?? null,
+          teamRule: d.team?.teamRule ?? null,
           categories: d.categories.map((c, i) => ({ ref: String(i), ...c })),
           fields,
         });
@@ -43,5 +45,33 @@ describe('modelos', () => {
     expect(blue.categories.every((c) => c.kind === 'ENTRY')).toBe(true);
     expect(blue.categories.map((c) => c.name)).toContain('Pesadíssimo');
     expect(divisions.find((d) => d.name === 'Absoluto Adulto Masculino Faixa Azul')!.categories).toEqual([]);
+  });
+});
+
+describe('modelos de equipe', () => {
+  it('futsal: 8 a 14 atletas até 17 anos no ano, com comissão técnica', () => {
+    const [d] = expandTemplate(findTemplate('futsal-sub17')!).divisions;
+    expect(d).toMatchObject({ entryType: 'TEAM', ageReference: 'YEAR_END' });
+    expect(d!.team).toMatchObject({
+      minMembers: 8,
+      maxMembers: 14,
+      staffRoles: ['TECNICO', 'PREPARADOR', 'MASSAGISTA'],
+    });
+    const ok = (age: number, sportSex: string) => evaluate(d!.team!.memberRule!, { age, sportSex }).ok;
+    expect(ok(17, 'M')).toBe(true);
+    expect(ok(18, 'M')).toBe(false);
+    expect(ok(16, 'F')).toBe(false);
+  });
+
+  it('triathlon: revezamento de 3 com misto, masculino e feminino excludentes', () => {
+    const { divisions } = expandTemplate(findTemplate('triathlon-distancias')!);
+    expect(divisions.map((d) => d.name)).toEqual(['Sprint', 'Olímpico', 'Meio Ironman', 'Revezamento']);
+    const relay = divisions.at(-1)!;
+    const team = (...sexes: string[]) => sexes.map((sportSex) => ({ sportSex, age: 30 }));
+    const fits = (members: ReturnType<typeof team>) =>
+      relay.categories.filter((c) => evaluateTeam(c.eligibility as TeamRule, members).ok).map((c) => c.name);
+    expect(fits(team('M', 'F', 'M'))).toEqual(['Misto']);
+    expect(fits(team('M', 'M', 'M'))).toEqual(['Masculino']);
+    expect(fits(team('F', 'F', 'F'))).toEqual(['Feminino']);
   });
 });

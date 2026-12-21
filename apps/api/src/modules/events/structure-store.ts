@@ -1,4 +1,4 @@
-import { uuidv7 } from '@crm/shared-types';
+import { fromDbCents, uuidv7 } from '@crm/shared-types';
 import {
   ruleSchema,
   teamRuleSchema,
@@ -11,6 +11,7 @@ import {
 import type { CategoryResponse, DivisionResponse, FormFieldResponse } from '@crm/validation';
 import { Prisma } from '@prisma/client';
 import { ApiError } from '../../common/errors/api-error';
+import { syncInventory } from '../pricing/inventory';
 
 /**
  * Leitura, escrita versionada e verificação da estrutura de um evento (SPORTS-ENGINE §5.3, §7). Tudo recebe a
@@ -100,7 +101,13 @@ export function toCategoryResponse(row: CategoryRow): CategoryResponse {
     name: row.name,
     sortOrder: row.sortOrder,
     version: row.version,
-    currentVersion: { id: v.id, version: v.version, eligibility: v.eligibility, capacity: v.capacity },
+    currentVersion: {
+      id: v.id,
+      version: v.version,
+      eligibility: v.eligibility,
+      capacity: v.capacity,
+      priceOverride: v.priceOverrideCents === null ? null : fromDbCents(v.priceOverrideCents),
+    },
   };
 }
 
@@ -206,6 +213,8 @@ export async function assertStructureValid(
       blocking.map((i) => ({ path: 'structure', code: i.code, message: i.message })),
     );
   }
+  // Toda mudança de estrutura passa aqui: as linhas de inventário acompanham divisões, categorias e vagas.
+  await syncInventory(tx, event.id);
   return division;
 }
 
@@ -234,6 +243,7 @@ export interface NewCategory {
   name: string;
   eligibility?: Rule | TeamRule | null;
   capacity?: number | null;
+  priceOverrideCents?: number | null;
   sortOrder?: number;
 }
 
@@ -332,6 +342,7 @@ export async function createCategory(
       version: 1,
       eligibility: asJson(input.eligibility),
       capacity: input.capacity ?? null,
+      priceOverrideCents: input.kind === 'ENTRY' ? (input.priceOverrideCents ?? null) : null,
     },
   });
   await tx.category.update({ where: { id: categoryId }, data: { currentVersionId: versionId } });

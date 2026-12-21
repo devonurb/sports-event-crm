@@ -67,6 +67,10 @@ const event = {
   capacity: null,
   sportSexValues: ['M', 'F'],
   templateKey: 'corrida-5k-10k@1',
+  courtesyLimit: null,
+  registrationPaused: false,
+  publishedAt: null,
+  situation: 'CLOSED',
   version: 1,
   createdAt: '2026-12-20T00:00:00.000Z',
 };
@@ -78,7 +82,7 @@ const category = (n: number, name: string, group: string, eligibility: unknown, 
   name,
   sortOrder: n,
   version: 1,
-  currentVersion: { id: uuid(970 + n), version, eligibility, capacity: null },
+  currentVersion: { id: uuid(970 + n), version, eligibility, capacity: null, priceOverride: null },
 });
 
 const division = {
@@ -130,6 +134,10 @@ const base = {
     blocking: false,
     divisions: [{ id: DIVISION_ID, name: '10 km', blocking: false, issues: [] }],
   }),
+  [`GET /orgs/acme/events/${EVENT_ID}/documents`]: ok([]),
+  [`GET /orgs/acme/events/${EVENT_ID}/coupons`]: ok([]),
+  [`GET /orgs/acme/events/${EVENT_ID}/publication-check`]: ok({ ready: false, missing: [] }),
+  [`GET /orgs/acme/events/${EVENT_ID}/divisions/${DIVISION_ID}/batches`]: ok([]),
 };
 
 describe('datas no fuso do evento', () => {
@@ -340,7 +348,7 @@ describe('editor de divisão', () => {
     });
   });
 
-  it('Vagas e preço: salva as vagas; preços ficam para o S4', async () => {
+  it('Vagas e preço: salva as vagas da divisão', async () => {
     const { calls } = renderApp(`/o/acme/eventos/${EVENT_ID}/divisoes/${DIVISION_ID}`, {
       ...base,
       [`PATCH /orgs/acme/events/${EVENT_ID}/divisions/${DIVISION_ID}`]: ok({ ...division, capacity: 500 }),
@@ -351,6 +359,6 @@ describe('editor de divisão', () => {
     click('Salvar vagas');
     await screen.findByText('Vagas salvas.');
     expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ capacity: 500 });
-    expect(screen.getByText(/Lotes e preços chegam/)).toBeTruthy();
+    expect(screen.getByText('Nenhum lote ainda.')).toBeTruthy();
   });
 });

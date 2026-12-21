@@ -223,16 +223,17 @@ organização e vice-versa.
 
 ## 4. Superfície pública
 
-Sem autenticação, com cache. Nada aqui expõe dado pessoal de terceiros.
+Sem autenticação, com cache (ADR-0025). Nada aqui expõe dado pessoal de terceiros nem número exato de vagas. `POST`
+usa o token CSRF anônimo (`GET /auth/csrf`) e tem limite de 60 por minuto por IP.
 
 | Método e rota | Descrição | Cache |
 |---|---|---|
 | `GET /public/events/{slug}` | Página do evento: dados públicos, divisões, preço do lote vigente, situação das inscrições (PRD §5.2.1), documentos vigentes | 30 s + `stale-while-revalidate` |
-| `GET /public/events/{slug}/availability` | Situação e "poucas vagas" por divisão (faixas: `AVAILABLE`, `FEW_LEFT` < 10%, `SOLD_OUT`; não expõe números exatos) | 5 s |
-| `GET /public/events/{slug}/form` | Campos do formulário por divisão, com rótulo, tipo, obrigatoriedade, finalidade e classe do dado | 30 s |
+| `GET /public/events/{slug}/availability` | Situação e "poucas vagas" por divisão (faixas: `AVAILABLE`, `FEW_LEFT` < 10%, `SOLD_OUT`, `UNAVAILABLE` sem lote vigente; não expõe números exatos) | 5 s |
+| `GET /public/events/{slug}/form` | Campos do formulário por divisão, com rótulo, tipo, obrigatoriedade, finalidade e classe do dado | 60 s |
 | `GET /public/documents/{documentVersionId}` | Conteúdo de uma versão de documento (para exibir antes do aceite) | imutável |
 | `POST /public/events/{slug}/eligibility` | Fatos do participante → divisões e categorias com `eligible`, `reasons`, `available` (SPORTS-ENGINE §6.1) | não |
-| `POST /public/events/{slug}/quote` | Itens + cupom → preço calculado no servidor, sem reservar | não |
+| `POST /public/events/{slug}/quote` | Itens (`divisionId`, `categoryId` de inscrição opcional) + cupom → preço calculado no servidor, sem reservar. Fora de `OPEN`: `422 REGISTRATION_CLOSED`; cupom recusado: `422 COUPON_INVALID` com o motivo em `errors[0].code` (`INACTIVE`, `NOT_STARTED`, `EXPIRED`, `EXHAUSTED`, `MIN_ORDER`, `NOT_APPLICABLE`); o limite por pessoa é conferido no pedido | não |
 | `POST /public/events/{slug}/orders` | Cria pedido e reserva vagas (§4.1) | não |
 | `GET /public/orders/{publicToken}` | Situação do pedido, inscrições e instruções de pagamento | não |
 | `POST /public/orders/{publicToken}/payments` | Inicia pagamento (§4.2) | não |
@@ -390,8 +391,9 @@ Todas as rotas abaixo têm o prefixo `/api/v1/orgs/{orgSlug}`. A coluna **Permis
 | `POST /events` | `events.create` | Opcional `templateKey` para aplicar modelo (SPORTS-ENGINE §9); `422 SLUG_TAKEN`, `TEMPLATE_SPORT_MISMATCH` |
 | `POST /events/{eventId}/duplicate` | `events.create` | `IK`; PRD RF13 |
 | `GET /events/{eventId}` · `PATCH /events/{eventId}` | `events.read` · `events.update` | `IM`; mudança de data/local de evento publicado dispara RF15 |
-| `POST /events/{eventId}/publish` | `events.publish` | Valida RF14; `422` lista o que falta |
-| `POST /events/{eventId}/registrations/pause` · `/resume` | `events.publish` | |
+| `GET /events/{eventId}/publication-check` | `events.read` | `{ ready, missing[] }`: o que falta para publicar |
+| `POST /events/{eventId}/publish` | `events.publish` | `IM`; valida RF14 (divisão com lote ativo, regulamento, termo e aviso de privacidade, fim das inscrições no futuro); `422` lista o que falta em `errors` |
+| `POST /events/{eventId}/pause` · `/resume` | `events.publish` | `IM`; só evento publicado; a situação (`NOT_OPEN`, `OPEN`, `SOLD_OUT`, `PAUSED`, `CLOSED`) é calculada a cada leitura |
 | `POST /events/{eventId}/cancel/preview` | `events.cancel` | Prévia de reembolsos em massa |
 | `POST /events/{eventId}/cancel` | `events.cancel` | MFA, `IK`; `previewId` obrigatório; segunda aprovação conforme RBAC §7 |
 | `GET/POST /events/{eventId}/divisions` · `GET/PATCH/DELETE …/divisions/{id}` | `events.read` · `events.update` | `IM`; editar divisão com inscrições cria nova versão (ADR-0024); `DELETE` arquiva e recusa com inscrições (`DIVISION_IN_USE`) |
@@ -401,7 +403,7 @@ Todas as rotas abaixo têm o prefixo `/api/v1/orgs/{orgSlug}`. A coluna **Permis
 | `POST /events/{eventId}/structure/test-profile` | `events.read` | "Testar perfil" (PRD RF22) |
 | `POST /events/{eventId}/reclassify/preview` · `/reclassify` | `registrations.reclassify` | `IK`; SPORTS-ENGINE §6.2 |
 | `GET/POST /events/{eventId}/form-fields` · `PATCH/DELETE …/{id}` | `events.read` · `events.update` | `IM`; chave e tipo imutáveis; saúde nunca em regras; `DELETE` recusa campo usado em regra (`FIELD_IN_USE`) |
-| `GET/POST /events/{eventId}/documents` · `POST …/{id}/versions` | `events.read` · `events.update` | Upload do conteúdo; versão nova não altera aceites antigos |
+| `GET/POST /events/{eventId}/documents` · `POST …/{id}/versions` | `events.read` · `events.update` | Texto em Markdown (upload de PDF depois); SHA-256 do conteúdo em `contentHash`; versão nova não altera a anterior (o banco recusa) nem os aceites; um documento por tipo, salvo `OTHER` (`DOCUMENT_EXISTS`); texto igual ao atual → `DOCUMENT_UNCHANGED` |
 
 Toda gravação de divisão, categoria ou campo passa pelas verificações de estrutura na mesma transação: problema que
 bloqueia (sobreposição, campo de saúde ou não liberado em regra, tipos incompatíveis) desfaz a gravação e volta como
@@ -412,9 +414,13 @@ evento encerrado, cancelado ou arquivado é só leitura (`EVENT_LOCKED`).
 
 | Método e rota | Permissão | Notas |
 |---|---|---|
-| `GET/POST …/divisions/{id}/batches` · `PATCH/DELETE …/batches/{id}` | `events.read` · `pricing.manage` | `IM`; lote com vendas não é excluído, só desativado |
-| `GET/POST /events/{eventId}/coupons` · `PATCH …/coupons/{id}` | `events.read` · `coupons.manage` | `IM`; código único por evento |
-| `GET /events/{eventId}/coupons/{id}/usage` | `coupons.manage` | Inscrições que usaram o cupom (projeção `basic`) |
+| `GET/POST …/divisions/{id}/batches` · `PATCH/DELETE …/batches/{id}` | `events.read` · `pricing.manage` | `IM`; lote vigente = primeiro ativo, pela ordem, no período e com saldo; nome único na divisão (`NAME_TAKEN`); lote com vendas ou reservas não é excluído, só desativado (`BATCH_IN_USE`); a resposta traz `sold`, `reserved` e `current` |
+| `GET/POST /events/{eventId}/coupons` · `PATCH …/coupons/{id}` | `events.read` · `coupons.manage` | `IM`; código em maiúsculas e único por evento (`CODE_TAKEN`); código e tipo não mudam; `maxUses` não fica abaixo do já usado |
+| `GET /events/{eventId}/coupons/{id}/usage` | `coupons.manage` | Inscrições que usaram o cupom (projeção `basic`); chega com os pedidos (S5) |
+
+Preço do item = preço próprio da categoria de inscrição (`priceOverride`, se houver) ou do lote vigente − desconto do
+cupom + taxa de serviço repassada. Desconto arredonda para baixo e taxa para cima, por item; item gratuito não paga taxa;
+o total nunca é negativo. Lotes, cupons e documentos são auditados com o valor antes e depois (PRD RF28).
 
 ### 5.4. Inscrições e participantes
 

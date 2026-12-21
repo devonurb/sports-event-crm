@@ -528,6 +528,7 @@ model Event {
   policies               Json        @default("{}") // cancelamento, transferência, troca de categoria
   passServiceFeeToBuyer  Boolean     @default(false) @map("pass_service_fee_to_buyer")
   capacity               Int? // vagas totais do evento (opcional, PRD RF11)
+  courtesyLimit          Int?        @map("courtesy_limit") // cortesias por evento (PRD RF27); nulo = nenhuma
   sportSexValues         String[]    @default(["M", "F"]) @map("sport_sex_values") // SPORTS-ENGINE §4
   templateKey            String?     @map("template_key") // modelo aplicado na criação, só registro
   version                Int         @default(1) // ETag (API §2.6)
@@ -687,6 +688,9 @@ model Batch {
   quantity       Int? // limite do lote; o saldo fica em inventory
   sortOrder      Int       @default(0) @map("sort_order")
   active         Boolean   @default(true)
+  version        Int       @default(1) // ETag (API §2.6)
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
 
   division   Division    @relation(fields: [divisionId], references: [id])
   orderItems OrderItem[]
@@ -729,7 +733,9 @@ model Coupon {
   startsAt         DateTime?  @map("starts_at")
   endsAt           DateTime?  @map("ends_at")
   active           Boolean    @default(true)
+  version          Int        @default(1) // ETag (API §2.6)
   createdAt        DateTime   @default(now()) @map("created_at")
+  updatedAt        DateTime   @updatedAt @map("updated_at")
 
   event      Event       @relation(fields: [eventId], references: [id])
   orderItems OrderItem[]
@@ -745,6 +751,7 @@ model EventDocument {
   kind             DocumentKind
   title            String
   currentVersionId String?      @unique @map("current_version_id") @db.Uuid
+  createdAt        DateTime     @default(now()) @map("created_at")
 
   event          Event?            @relation(fields: [eventId], references: [id])
   currentVersion DocumentVersion?  @relation("DocumentCurrentVersion", fields: [currentVersionId], references: [id])
