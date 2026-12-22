@@ -3,7 +3,7 @@
 // mantém processo contínuo. O cron chama /api/v1/internal/jobs com o CRON_SECRET.
 import { timingSafeEqual } from 'node:crypto';
 import { waitUntil } from '@vercel/functions';
-import api from '../apps/api/dist/serverless.js';
+import api from '../apps/api/dist-serverless/serverless.cjs';
 import { runJobs } from '../apps/worker/dist/jobs.js';
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);

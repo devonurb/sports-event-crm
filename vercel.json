@@ -8,7 +8,7 @@
   "functions": {
     "api/index.mjs": {
       "maxDuration": 60,
-      "includeFiles": "{apps/api/dist/**,apps/worker/dist/**,node_modules/.pnpm/@prisma+client*/node_modules/.prisma/client/**}"
+      "includeFiles": "{apps/api/dist-serverless/**,apps/worker/dist/**,node_modules/.pnpm/@prisma+client*/node_modules/.prisma/client/**}"
     }
   },
   "rewrites": [
