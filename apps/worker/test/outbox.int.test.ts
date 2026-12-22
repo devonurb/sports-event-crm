@@ -153,3 +153,16 @@ describe('outbox de e-mails (worker)', () => {
     expect(delivered).toEqual([...recipients].sort());
   });
 });
+
+describe('expiração de reservas (worker)', () => {
+  it('o papel do worker executa a expiração em lotes', async () => {
+    const pool = createPool(inject('workerDatabaseUrl'));
+    try {
+      const { ReservationExpiry } = await import('../src/reservations/expiry.js');
+      const expiry = new ReservationExpiry(pool, silent as never);
+      expect(await expiry.runOnce()).toBe(0);
+    } finally {
+      await pool.end();
+    }
+  });
+});

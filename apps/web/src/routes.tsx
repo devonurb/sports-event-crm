@@ -15,7 +15,10 @@ import { CreateEventPage, EventsPage } from './events/events-page.js';
 import { AcceptInvitationPage } from './org/accept-invitation-page.js';
 import { CreateOrganizationPage } from './org/create-organization-page.js';
 import { RolesPage } from './org/roles-page.js';
+import { OrderPage } from './public/order-page.js';
 import { PublicEventPage } from './public/public-event-page.js';
+import { RegistrationPage } from './public/registration-page.js';
+import { RegistrationsPage } from './events/registrations-page.js';
 import { TeamPage } from './org/team-page.js';
 
 function HomePage() {
@@ -73,6 +76,9 @@ export const routes: RouteObject[] = [
   { path: '/convite', element: <AcceptInvitationPage /> },
   // Página pública do evento: sem login (PRD RF13).
   { path: '/e/:slug', element: <PublicEventPage /> },
+  { path: '/e/:slug/inscricao', element: <RegistrationPage /> },
+  // Link do e-mail do pedido (worker): `/pedido#token=...`.
+  { path: '/pedido', element: <OrderPage /> },
   {
     element: <RequireAuth />,
     children: [
@@ -87,6 +93,7 @@ export const routes: RouteObject[] = [
           { path: 'eventos/novo', element: <CreateEventPage /> },
           { path: 'eventos/:eventId', element: <EventPage /> },
           { path: 'eventos/:eventId/divisoes/:divisionId', element: <DivisionEditorPage /> },
+          { path: 'eventos/:eventId/inscricoes', element: <RegistrationsPage /> },
           { path: 'equipe', element: <TeamPage /> },
           { path: 'papeis', element: <RolesPage /> },
         ],

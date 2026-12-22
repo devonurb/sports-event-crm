@@ -9,7 +9,8 @@ export type PlatformEmailTemplate =
   'email_verification' | 'password_reset' | 'account_exists' | 'password_changed';
 
 /** Modelos de e-mail de uma organização (gravados com o contexto dela). */
-export type OrganizationEmailTemplate = 'organization_invitation';
+export type OrganizationEmailTemplate =
+  'organization_invitation' | 'order_created' | 'registration_confirmed';
 
 export interface PlatformEmail {
   template: PlatformEmailTemplate;

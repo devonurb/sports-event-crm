@@ -1,4 +1,5 @@
 import nodemailer, { type Transporter } from 'nodemailer';
+import QRCode from 'qrcode';
 import type SMTPTransport from 'nodemailer/lib/smtp-transport/index.js';
 import type { Mailer } from '../outbox/dispatcher.js';
 import type { RenderedEmail } from './templates.js';
@@ -27,6 +28,14 @@ export class SmtpMailer implements Mailer {
       subject: message.subject,
       text: message.text,
       html: message.html,
+      attachments: await Promise.all(
+        (message.qrCodes ?? []).map(async (q) => ({
+          filename: `${q.label.replace(/[^A-Za-z0-9-]+/g, '_').slice(0, 40) || 'inscricao'}.png`,
+          cid: q.cid,
+          contentType: 'image/png',
+          content: await QRCode.toBuffer(q.content, { errorCorrectionLevel: 'M', margin: 2, width: 400 }),
+        })),
+      ),
     });
   }
 

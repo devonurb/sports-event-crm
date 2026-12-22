@@ -372,3 +372,58 @@ button.link {
   margin: 0;
   text-align: right;
 }
+
+/* Inscrição pública (S5-09): uma coluna no celular, alvos de toque de pelo menos 44 px (WCAG 2.5.5). */
+.registration fieldset.card {
+  border: 1px solid var(--border, #d0d4dc);
+}
+
+.registration legend {
+  font-weight: 600;
+  font-size: 1.1rem;
+  padding: 0 0.25rem;
+}
+
+.registration input,
+.registration select,
+.registration button,
+.order button {
+  min-height: 44px;
+}
+
+.member {
+  border-top: 1px solid var(--border, #d0d4dc);
+  padding-top: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.radio-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.radio-group label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 44px;
+}
+
+.error-summary:focus {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
+
+ul.plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+@media (max-width: 40rem) {
+  .registration .inline-fields {
+    flex-direction: column;
+  }
+}

@@ -14,8 +14,12 @@ documento cifrado por organização e aceite do DPA, papéis padrão e personali
 organizações testado em todas as rotas). S3 entregue: eventos criados a partir de modelos (corrida de rua, jiu-jitsu),
 motor de regras de elegibilidade com verificação da estrutura, versões imutáveis e "testar perfil". S4 entregue: lotes,
 inventário, cupons, documentos versionados, publicação com validação, pausa e página pública em `/e/{slug}` com cache,
-vagas em faixas, elegibilidade e cotação (modelos de futsal e triathlon incluídos); falta a decisão do gateway (S4-09).
-Próximo: S5 (inscrição e pedido). Os documentos abaixo são a especificação que o código segue.
+vagas em faixas, elegibilidade e cotação (modelos de futsal e triathlon incluídos); gateway: Asaas (ADR-0026). S5
+entregue no código: pedido público idempotente com reservas sem overselling (testado com 2.000 tentativas para 100
+vagas), menores com responsável, equipes com complemento, pedido gratuito confirmado com QR, expiração de reservas no
+worker, e-mails de pedido e confirmação, lista e exportação de inscritos no painel e fluxo de inscrição na web
+(`/e/{slug}/inscricao`, `/pedido`). Faltam o deploy de produção do piloto (S5-11) e a decisão do modelo de recebimento
+(S5-12). Próximo: S6 (pagamentos). Os documentos abaixo são a especificação que o código segue.
 
 | Documento | Conteúdo | Status |
 |---|---|---|
@@ -64,6 +68,7 @@ pnpm dev                                   # API em :3000, web em :5173 (proxy d
 |---|---|
 | `pnpm test` | Testes unitários de todos os pacotes |
 | `pnpm test:int` | Testes de integração (PostgreSQL real, RLS, Redis, outbox); precisa das variáveis abaixo |
+| `ORDER_LOAD_TEST=1 pnpm --filter @crm/api test:int` | Inclui o teste de carga do pedido (2.000 tentativas para 100 vagas; ~20 s) |
 | `pnpm lint` / `pnpm typecheck` / `pnpm format:check` | Mesmas verificações do CI |
 | `pnpm --filter @crm/api openapi && pnpm --filter @crm/api-client generate` | Regenera o OpenAPI e o cliente tipado após mudar um contrato (depois de `pnpm build`) |
 

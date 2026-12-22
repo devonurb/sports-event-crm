@@ -900,6 +900,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/events/{slug}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["OrdersController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/orders/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["OrdersController_find"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/orders/{token}/registrations/{code}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["OrdersController_addMembers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/events/{eventId}/registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RegistrationsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{orgSlug}/events/{eventId}/registrations/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RegistrationsController_export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -2414,6 +2494,290 @@ export interface components {
                 nextCursor?: string | null;
                 total?: number;
             };
+        };
+        CreateOrderDto: {
+            buyer: {
+                fullName: string;
+                socialName?: string;
+                /** Format: date */
+                birthDate: string;
+                sportSex?: string;
+                email: string;
+                phone?: string;
+                nationality?: string;
+                isPcd?: boolean;
+                document: {
+                    /** @enum {string} */
+                    type: "CPF" | "PASSPORT";
+                    number: string;
+                };
+            };
+            items: {
+                /** Format: uuid */
+                divisionId: string;
+                categoryId?: string | null;
+                teamName?: string;
+                participants: {
+                    ref: string;
+                    person?: {
+                        fullName: string;
+                        socialName?: string;
+                        /** Format: date */
+                        birthDate: string;
+                        sportSex?: string;
+                        email?: string;
+                        phone?: string;
+                        nationality?: string;
+                        isPcd?: boolean;
+                        document: {
+                            /** @enum {string} */
+                            type: "CPF" | "PASSPORT";
+                            number: string;
+                        };
+                    };
+                    guardian?: {
+                        ref: string;
+                        /** @enum {string} */
+                        relationship: "MAE" | "PAI" | "TUTOR" | "OUTRO";
+                    };
+                    /** @enum {string} */
+                    role?: "ATHLETE" | "CAPTAIN" | "STAFF";
+                    staffRole?: string;
+                    answers?: {
+                        [key: string]: string | number | boolean | string[] | null;
+                    };
+                }[];
+            }[];
+            people?: {
+                ref: string;
+                person: {
+                    fullName: string;
+                    socialName?: string;
+                    /** Format: date */
+                    birthDate: string;
+                    sportSex?: string;
+                    email?: string;
+                    phone?: string;
+                    nationality?: string;
+                    isPcd?: boolean;
+                    document: {
+                        /** @enum {string} */
+                        type: "CPF" | "PASSPORT";
+                        number: string;
+                    };
+                };
+            }[];
+            couponCode?: string;
+            consents: {
+                /** Format: uuid */
+                documentVersionId: string;
+                participantRef: string;
+                grantedByRef: string;
+            }[];
+            /** @default false */
+            marketingOptIn: boolean;
+            /**
+             * @default PIX
+             * @enum {string}
+             */
+            paymentMethodHint: "PIX" | "CREDIT_CARD";
+            challengeToken?: string | null;
+        };
+        PublicOrderEnvelope: {
+            data: {
+                /** Format: uuid */
+                orderId: string;
+                publicToken: string;
+                /** @enum {string} */
+                status: "OPEN" | "PAID" | "EXPIRED" | "CANCELLED" | "PARTIALLY_REFUNDED" | "REFUNDED";
+                /** Format: date-time */
+                expiresAt: string;
+                paidAt: string | null;
+                event: {
+                    name: string;
+                    slug: string;
+                    /** Format: date-time */
+                    startsAt: string;
+                    timezone: string;
+                };
+                subtotal: {
+                    amount: number;
+                    /** @enum {string} */
+                    currency: "BRL";
+                };
+                discount: {
+                    amount: number;
+                    /** @enum {string} */
+                    currency: "BRL";
+                };
+                serviceFee: {
+                    amount: number;
+                    /** @enum {string} */
+                    currency: "BRL";
+                };
+                total: {
+                    amount: number;
+                    /** @enum {string} */
+                    currency: "BRL";
+                };
+                items: {
+                    registrationCode: string;
+                    /** @enum {string} */
+                    status: "PENDING" | "CONFIRMED" | "EXPIRED" | "WAITLISTED" | "CANCELLED" | "REFUND_PENDING" | "REFUNDED" | "TRANSFERRED";
+                    division: string;
+                    category: string | null;
+                    teamName: string | null;
+                    participant: string;
+                    unitPrice: {
+                        amount: number;
+                        /** @enum {string} */
+                        currency: "BRL";
+                    };
+                    discount: {
+                        amount: number;
+                        /** @enum {string} */
+                        currency: "BRL";
+                    };
+                    serviceFee: {
+                        amount: number;
+                        /** @enum {string} */
+                        currency: "BRL";
+                    };
+                    total: {
+                        amount: number;
+                        /** @enum {string} */
+                        currency: "BRL";
+                    };
+                    checkinToken: string | null;
+                    flags: string[];
+                }[];
+            };
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        AddTeamMembersDto: {
+            participants: {
+                ref: string;
+                person?: {
+                    fullName: string;
+                    socialName?: string;
+                    /** Format: date */
+                    birthDate: string;
+                    sportSex?: string;
+                    email?: string;
+                    phone?: string;
+                    nationality?: string;
+                    isPcd?: boolean;
+                    document: {
+                        /** @enum {string} */
+                        type: "CPF" | "PASSPORT";
+                        number: string;
+                    };
+                };
+                guardian?: {
+                    ref: string;
+                    /** @enum {string} */
+                    relationship: "MAE" | "PAI" | "TUTOR" | "OUTRO";
+                };
+                /** @enum {string} */
+                role?: "ATHLETE" | "CAPTAIN" | "STAFF";
+                staffRole?: string;
+                answers?: {
+                    [key: string]: string | number | boolean | string[] | null;
+                };
+            }[];
+            people?: {
+                ref: string;
+                person: {
+                    fullName: string;
+                    socialName?: string;
+                    /** Format: date */
+                    birthDate: string;
+                    sportSex?: string;
+                    email?: string;
+                    phone?: string;
+                    nationality?: string;
+                    isPcd?: boolean;
+                    document: {
+                        /** @enum {string} */
+                        type: "CPF" | "PASSPORT";
+                        number: string;
+                    };
+                };
+            }[];
+            consents: {
+                /** Format: uuid */
+                documentVersionId: string;
+                participantRef: string;
+                grantedByRef: string;
+            }[];
+        };
+        RegistrationListEnvelope: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                /** @enum {string} */
+                status: "PENDING" | "CONFIRMED" | "EXPIRED" | "WAITLISTED" | "CANCELLED" | "REFUND_PENDING" | "REFUNDED" | "TRANSFERRED";
+                origin: string;
+                division: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                };
+                categories: string[];
+                teamName: string | null;
+                flags: string[];
+                /** Format: date-time */
+                createdAt: string;
+                confirmedAt: string | null;
+                holders: {
+                    /** Format: uuid */
+                    participantId: string;
+                    /** @enum {string} */
+                    role: "ATHLETE" | "CAPTAIN" | "STAFF";
+                    staffRole: string | null;
+                    name: string;
+                    age: number | null;
+                    /** Format: date */
+                    birthDate?: string;
+                    sportSex?: string | null;
+                    email?: string | null;
+                    phone?: string | null;
+                    document: string | null;
+                }[];
+                answers?: {
+                    [key: string]: string | number | boolean | string[] | null;
+                };
+                order?: {
+                    total: {
+                        amount: number;
+                        /** @enum {string} */
+                        currency: "BRL";
+                    };
+                    /** @enum {string} */
+                    status: "OPEN" | "PAID" | "EXPIRED" | "CANCELLED" | "PARTIALLY_REFUNDED" | "REFUNDED";
+                } | null;
+            }[];
+            meta: {
+                requestId: string;
+                nextCursor?: string | null;
+                total?: number;
+            };
+        };
+        ParticipantExportDto: {
+            columns: ("code" | "status" | "division" | "category" | "teamName" | "role" | "fullName" | "birthDate" | "sportSex" | "email" | "phone" | "document" | "answers")[];
+            /**
+             * @default [
+             *       "CONFIRMED"
+             *     ]
+             */
+            status: ("PENDING" | "CONFIRMED" | "EXPIRED" | "WAITLISTED" | "CANCELLED" | "REFUND_PENDING" | "REFUNDED" | "TRANSFERRED")[];
+            /** Format: uuid */
+            divisionId?: string;
         };
         HealthEnvelopeDto: {
             data: {
@@ -4144,6 +4508,132 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["QuoteEnvelope"];
                 };
+            };
+        };
+    };
+    OrdersController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateOrderDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicOrderEnvelope"];
+                };
+            };
+        };
+    };
+    OrdersController_find: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicOrderEnvelope"];
+                };
+            };
+        };
+    };
+    OrdersController_addMembers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddTeamMembersDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicOrderEnvelope"];
+                };
+            };
+        };
+    };
+    RegistrationsController_list: {
+        parameters: {
+            query?: {
+                status?: "PENDING" | "CONFIRMED" | "EXPIRED" | "WAITLISTED" | "CANCELLED" | "REFUND_PENDING" | "REFUNDED" | "TRANSFERRED";
+                divisionId?: string;
+                q?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                eventId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationListEnvelope"];
+                };
+            };
+        };
+    };
+    RegistrationsController_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                /** @description Endereço da organização (slug) */
+                orgSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParticipantExportDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

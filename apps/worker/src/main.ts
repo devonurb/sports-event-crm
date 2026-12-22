@@ -4,10 +4,11 @@ import { createPool } from './db.js';
 import { SmtpMailer } from './email/mailer.js';
 import { Lifecycle } from './lifecycle.js';
 import { OutboxDispatcher } from './outbox/dispatcher.js';
+import { ReservationExpiry } from './reservations/expiry.js';
 
 /**
  * Processo de jobs assíncronos (ARCHITECTURE: worker separado da API).
- * S1: despacha a outbox de e-mails. Filas BullMQ entram no S3.
+ * Despacha a outbox de e-mails (S1) e expira reservas vencidas a cada 30 s (S5-06).
  */
 async function main(): Promise<void> {
   const config = loadWorkerConfig(process.env);
@@ -22,6 +23,23 @@ async function main(): Promise<void> {
     webBaseUrl: config.webBaseUrl,
     maxAttempts: config.maxAttempts,
   });
+
+  const expiry = new ReservationExpiry(pool, logger);
+  let expiryTimer: NodeJS.Timeout | undefined;
+  let expiryRun: Promise<void> = Promise.resolve();
+  const expireTick = () => {
+    expiryRun = (async () => {
+      try {
+        await expiry.runOnce();
+      } catch (err) {
+        logger.error(
+          { err: err instanceof Error ? err.message : 'erro' },
+          'worker: falha na expiração de reservas',
+        );
+      }
+      if (running) expiryTimer = setTimeout(expireTick, config.expiryIntervalMs);
+    })();
+  };
 
   let running = true;
   let current: Promise<void> = Promise.resolve();
@@ -45,6 +63,11 @@ async function main(): Promise<void> {
 
   lifecycle.onStop('banco', () => pool.end());
   lifecycle.onStop('smtp', async () => mailer.close());
+  lifecycle.onStop('expiração', async () => {
+    running = false;
+    clearTimeout(expiryTimer);
+    await expiryRun;
+  });
   lifecycle.onStop('outbox', async () => {
     running = false;
     clearTimeout(timer);
@@ -58,6 +81,7 @@ async function main(): Promise<void> {
   }
 
   tick();
+  expireTick();
   logger.info({ env: config.nodeEnv }, 'worker: pronto');
 }
 

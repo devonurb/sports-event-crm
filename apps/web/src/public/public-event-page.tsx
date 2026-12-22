@@ -28,10 +28,11 @@ export const publicKeys = {
   document: (id: string) => ['public', 'document', id] as const,
 };
 
-function usePublicEvent(slug: string) {
+export function usePublicEvent(slug: string, enabled = true) {
   const client = useApi();
   return useQuery({
     queryKey: publicKeys.event(slug),
+    enabled: enabled && slug !== '',
     queryFn: () =>
       call(
         client.GET('/api/v1/public/events/{slug}', { params: { path: { slug } } }),
@@ -234,7 +235,7 @@ function QuotePanel({ event }: { event: PublicEventResponse }) {
 
 /**
  * Página pública do evento (PRD RF13; S4-07): sem login, vagas em faixas e preço do lote vigente já com a taxa
- * repassada. A inscrição em si chega no S5.
+ * repassada. A inscrição fica em `/e/:slug/inscricao` (S5-09).
  */
 export function PublicEventPage() {
   const { slug = '' } = useParams();
@@ -317,7 +318,7 @@ export function PublicEventPage() {
       </section>
 
       {e.documents.length > 0 && (
-        <section className="card" aria-labelledby="docs-title">
+        <section className="card" id="documentos" aria-labelledby="docs-title">
           <h2 id="docs-title">Documentos</h2>
           <ul>
             {e.documents.map((d) => (
@@ -325,6 +326,14 @@ export function PublicEventPage() {
             ))}
           </ul>
         </section>
+      )}
+
+      {e.situation === 'OPEN' && e.divisions.some((d) => d.batch && d.availability !== 'SOLD_OUT') && (
+        <p>
+          <Link className="button" to={`/e/${e.slug}/inscricao`}>
+            Inscrever-se
+          </Link>
+        </p>
       )}
 
       <EligibilityPanel event={e} />

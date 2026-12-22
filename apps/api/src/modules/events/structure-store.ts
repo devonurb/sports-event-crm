@@ -90,7 +90,7 @@ interface StoredTeamConfig {
 }
 export const storedTeam = (value: Prisma.JsonValue | null) => value as unknown as StoredTeamConfig | null;
 
-const civil = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
+export const civil = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 
 export function toCategoryResponse(row: CategoryRow): CategoryResponse {
   const v = row.currentVersion!;

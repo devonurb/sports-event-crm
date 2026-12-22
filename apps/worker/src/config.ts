@@ -16,6 +16,8 @@ export interface WorkerConfig {
   webBaseUrl: string;
   keyring: Keyring;
   pollIntervalMs: number;
+  /** Intervalo do job de expiração de reservas (DATABASE §5.3: 30 s). */
+  expiryIntervalMs: number;
   maxAttempts: number;
 }
 
@@ -69,6 +71,7 @@ export function loadWorkerConfig(env: NodeJS.ProcessEnv): WorkerConfig {
     webBaseUrl,
     keyring,
     pollIntervalMs: positiveInt(env, 'OUTBOX_POLL_INTERVAL_MS', 2_000),
+    expiryIntervalMs: positiveInt(env, 'RESERVATION_EXPIRY_INTERVAL_MS', 30_000),
     maxAttempts: positiveInt(env, 'OUTBOX_MAX_ATTEMPTS', 8),
   };
 }

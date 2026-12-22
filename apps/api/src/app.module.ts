@@ -15,6 +15,7 @@ import { IdentityModule } from './modules/identity/identity.module';
 import { EventsModule } from './modules/events/events.module';
 import { PublicCacheModule } from './modules/public/public-cache';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
+import { OrdersModule } from './modules/orders/orders.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { OrganizationsModule } from './modules/organizations/organizations.modul
     IdentityModule,
     OrganizationsModule,
     EventsModule,
+    OrdersModule,
     HealthModule,
   ],
   providers: [

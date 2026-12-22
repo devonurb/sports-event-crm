@@ -239,6 +239,7 @@ export function EventPage() {
   const event = useEvent(slug, eventId);
   const divisions = useDivisions(slug, eventId);
   const fields = useFormFields(slug, eventId);
+  const canReadRegistrations = useCan('registrations.read');
 
   if (event.isPending) return <p role="status">Carregando…</p>;
   if (event.isError) return <p role="alert">{problemMessage(event.error)}</p>;
@@ -257,6 +258,11 @@ export function EventPage() {
         Inscrições de {formatInZone(e.registrationOpensAt, e.timezone)} a{' '}
         {formatInZone(e.registrationClosesAt, e.timezone)}. Endereço público: /e/{e.slug}
       </p>
+      {canReadRegistrations && (
+        <nav className="actions" aria-label="Atalhos do evento">
+          <Link to={`/o/${slug}/eventos/${eventId}/inscricoes`}>Inscrições</Link>
+        </nav>
+      )}
       <PublicationSection event={e} />
       {divisions.data && <DivisionsSection eventId={eventId} divisions={divisions.data} />}
       {fields.data && (

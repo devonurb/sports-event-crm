@@ -245,6 +245,32 @@ de vagas.
 responsável e de equipe funcionam; o teste de carga não vende acima da capacidade; o organizador exporta a lista de
 inscritos para o dia do evento.
 
+**Notas da execução (S5):**
+
+- S5-01/02: `apps/api/test/int/orders.int.test.ts` cobre pedido pago (preço do servidor, reservas, código, aceites,
+  cifragem do documento, e-mail), replay idempotente, chave reaproveitada com outro corpo (`422`) e ausente (`400`).
+  Ordem da transação e regras fechadas no ADR-0027 (linha do evento primeiro; duplicidade depois dela).
+- S5-03: menor exige responsável maior no pedido (inscrito ou em `people[]`), que aceita por ele; menor de 12 sem a
+  autorização publicada → pedido recusado. Comprador e comissão técnica com 18 anos ou mais.
+- S5-04: equipe ocupa uma vaga, um capitão; regra não atendida antes do prazo marca `TEAM_INVALID`; complemento pelo
+  link do pedido (API §4.1.1).
+- S5-05: pedido de valor zero confirmado na transação, reservas convertidas em venda; código `PREFIXO-000000` por
+  evento a partir de um início aleatório; `checkinToken` só aparece em inscrição confirmada.
+- S5-06: worker chama `crm_expire_orders(200)` a cada 30 s (`RESERVATION_EXPIRY_INTERVAL_MS`), em lotes até esvaziar;
+  devolve vagas e usos de cupom.
+- S5-07: e-mails `order_created` e `registration_confirmed`; o QR vai como imagem embutida (`cid:`), com o token só no
+  anexo; link do pedido em `/pedido#token=…`.
+- S5-08: lista no painel com projeções do RBAC §5 e busca por CPF só inteiro (hash); exportação CSV síncrona, sem
+  arquivo guardado, até existir armazenamento (ADR-0027).
+- S5-09: `/e/:slug/inscricao` em uma coluna, alvos de toque de 44 px, rótulos em todos os campos, resumo de erros que
+  recebe o foco; `/pedido` consulta a cada 10 s enquanto aguarda pagamento e mostra o QR; `/o/:org/eventos/:id/inscricoes`
+  no painel. Auditoria WCAG manual com leitor de tela fica para antes do piloto.
+- S5-10: `ORDER_LOAD_TEST=1` na suíte de integração. 2.000 pedidos simultâneos para 100 vagas → exatamente 100
+  reservas e 100 códigos distintos, em cerca de 20 s numa máquina de desenvolvimento; o excesso no pool vira `503` com
+  `Retry-After` (antes, `500`), e o cliente repete com a mesma chave. Não roda a cada push.
+- S5-11 e S5-12: dependem do responsável pela conta (infraestrutura de produção e decisão jurídica do modelo de
+  recebimento); não iniciados.
+
 ### S6 — Pagamentos  → **M3**
 
 | ID | Tarefa | Ref. |

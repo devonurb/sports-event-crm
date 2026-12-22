@@ -21,5 +21,6 @@ import { RolesService } from './roles.service';
     RolesService,
     AuditLogsService,
   ],
+  exports: [DataKeyService, DocumentHasher],
 })
 export class OrganizationsModule {}

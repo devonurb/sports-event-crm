@@ -108,8 +108,10 @@ O `CHECK` é a **última barreira**: mesmo um bug na aplicação não consegue g
 
 ### 5.2. Reservar
 
-Dentro da transação que cria o pedido, para cada escopo afetado (evento, divisão, categoria, lote), **sempre na mesma
-ordem** (`scope`, depois `scope_id`) para evitar deadlock:
+Dentro da transação que cria o pedido, para cada escopo afetado, **sempre na mesma ordem** — `EVENT`, `DIVISION`,
+`CATEGORY`, `BATCH`, depois `scope_id` — para evitar deadlock. A linha `EVENT` existe para todo evento (capacidade nula =
+ilimitado) e é reservada primeiro: ela serializa os pedidos do evento, e a checagem de duplicidade vem logo depois
+dela (ADR-0027). Uma leitura simples da linha `EVENT` antes de tudo recusa evento já lotado sem esperar a trava.
 
 ```sql
 UPDATE inventory
@@ -125,9 +127,11 @@ Zero linhas retornadas → `409 SOLD_OUT` e rollback da transação inteira (nen
 Por que não `SELECT ... FOR UPDATE` + contagem: o `UPDATE` condicional faz leitura e escrita em uma operação sob o
 lock de linha, com menos ida e volta e sem janela entre ler e escrever.
 
-**Gargalo conhecido**: a linha do lote promocional vira ponto quente na abertura. 500 pedidos/min (RNF05) ≈ 8/s, bem
-abaixo do limite de uma linha com transações curtas (< 10 ms). Se um dia não bastar: fila de entrada por evento no
-Redis antes do banco, mantendo o banco como autoridade.
+**Gargalo conhecido**: a linha do evento (e a do lote promocional) vira ponto quente na abertura. 500 pedidos/min (RNF05) ≈ 8/s, bem
+abaixo do limite de uma linha com transações curtas. No pico, sem conexão livre no prazo, a API responde `503` com
+`Retry-After` e o cliente repete com a mesma chave de idempotência (S5-10: 2.000 tentativas para 100 vagas → 100
+reservas, nenhum erro 500). Se um dia não bastar: fila de entrada por evento no Redis antes do banco, mantendo o banco
+como autoridade.
 
 ### 5.3. Converter, liberar, expirar
 
@@ -135,7 +139,7 @@ Redis antes do banco, mantendo o banco como autoridade.
 |---|---|---|
 | Pagamento aprovado com reserva ativa | `reserved -= q, sold += q` | `CONVERTED` |
 | Pedido cancelado / pagamento recusado | `reserved -= q` | `RELEASED` |
-| Job de expiração (a cada 30 s, `FOR UPDATE SKIP LOCKED`, lotes de 200) | `reserved -= q` | `EXPIRED` |
+| Job de expiração (a cada 30 s, `FOR UPDATE SKIP LOCKED`, lotes de 200; função `crm_expire_orders`) | `reserved -= q`; cupom `used_count -= 1` | `EXPIRED` |
 | Pagamento aprovado com reserva já expirada | tenta `sold += q` com a condição de capacidade; se falhar → reembolso automático (PRD RF45) | `EXPIRED` permanece |
 | Cancelamento/reembolso de inscrição confirmada | `sold -= q` | — |
 

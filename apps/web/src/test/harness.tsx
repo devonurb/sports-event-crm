@@ -12,6 +12,7 @@ export interface Call {
   body: unknown;
   csrf: string | null;
   ifMatch: string | null;
+  idempotencyKey: string | null;
 }
 
 type Handler = (call: Call) => Response | Promise<Response>;
@@ -60,6 +61,7 @@ export function renderApp(path: string, handlers: Record<string, Handler | Respo
       body: text ? JSON.parse(text) : undefined,
       csrf: request.headers.get('X-CSRF-Token'),
       ifMatch: request.headers.get('If-Match'),
+      idempotencyKey: request.headers.get('Idempotency-Key'),
     };
     calls.push(call);
     const key = `${call.method} ${call.path}`;

@@ -1032,6 +1032,7 @@ model Registration {
   @@unique([eventId, code])
   @@unique([eventId, bibNumber])
   @@index([organizationId, eventId, status])
+  @@index([divisionId, status], map: "registrations_division_status_idx")
   @@map("registrations")
 }
 
@@ -1145,6 +1146,7 @@ model ConsentRecord {
   documentVersion DocumentVersion? @relation(fields: [documentVersionId], references: [id])
 
   @@index([subjectParticipantId])
+  @@index([registrationId], map: "consent_records_registration_idx")
   @@map("consent_records")
 }
 

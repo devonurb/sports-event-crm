@@ -224,7 +224,8 @@ organização e vice-versa.
 ## 4. Superfície pública
 
 Sem autenticação, com cache (ADR-0025). Nada aqui expõe dado pessoal de terceiros nem número exato de vagas. `POST`
-usa o token CSRF anônimo (`GET /auth/csrf`) e tem limite de 60 por minuto por IP.
+usa o token CSRF anônimo (`GET /auth/csrf`) e tem limite de 60 por minuto por IP (pedido: 10 por minuto por IP;
+complemento de equipe: 20). Respostas de pedido são `Cache-Control: no-store`.
 
 | Método e rota | Descrição | Cache |
 |---|---|---|
@@ -235,7 +236,8 @@ usa o token CSRF anônimo (`GET /auth/csrf`) e tem limite de 60 por minuto por I
 | `POST /public/events/{slug}/eligibility` | Fatos do participante → divisões e categorias com `eligible`, `reasons`, `available` (SPORTS-ENGINE §6.1) | não |
 | `POST /public/events/{slug}/quote` | Itens (`divisionId`, `categoryId` de inscrição opcional) + cupom → preço calculado no servidor, sem reservar. Fora de `OPEN`: `422 REGISTRATION_CLOSED`; cupom recusado: `422 COUPON_INVALID` com o motivo em `errors[0].code` (`INACTIVE`, `NOT_STARTED`, `EXPIRED`, `EXHAUSTED`, `MIN_ORDER`, `NOT_APPLICABLE`); o limite por pessoa é conferido no pedido | não |
 | `POST /public/events/{slug}/orders` | Cria pedido e reserva vagas (§4.1) | não |
-| `GET /public/orders/{publicToken}` | Situação do pedido, inscrições e instruções de pagamento | não |
+| `GET /public/orders/{publicToken}` | Situação do pedido, inscrições, `checkinToken` das inscrições confirmadas e instruções de pagamento; 120 por minuto por IP | não |
+| `POST /public/orders/{publicToken}/registrations/{code}/members` | Complemento de equipe até o prazo (§4.1.1) | não |
 | `POST /public/orders/{publicToken}/payments` | Inicia pagamento (§4.2) | não |
 | `POST /public/orders/{publicToken}/cancel` | Desiste do pedido antes do pagamento; libera vagas | não |
 | `POST /public/privacy-requests` | Solicitação de titular sem login (verificação por e-mail antes de entrar na fila) | não |
@@ -248,7 +250,7 @@ usa o token CSRF anônimo (`GET /auth/csrf`) e tem limite de 60 por minuto por I
 {
   "buyer": {
     "fullName": "Maria Souza", "email": "maria@example.com", "phone": "+5511999990000",
-    "birthDate": "1984-03-02", "document": { "type": "CPF", "number": "12345678909" }
+    "birthDate": "1984-03-02", "sportSex": "F", "document": { "type": "CPF", "number": "12345678909" }
   },
   "items": [
     {
@@ -257,8 +259,7 @@ usa o token CSRF anônimo (`GET /auth/csrf`) e tem limite de 60 por minuto por I
       "participants": [
         {
           "ref": "self",
-          "answers": { "shirtSize": "M" },
-          "sportSex": "F"
+          "answers": { "shirtSize": "M" }
         }
       ]
     },
@@ -289,17 +290,30 @@ usa o token CSRF anônimo (`GET /auth/csrf`) e tem limite de 60 por minuto por I
 }
 ```
 
-Processamento, em **uma** transação (DATABASE §5–6):
+Campos além do exemplo: `people[]` (`{ ref, person }`) para responsáveis que não se inscrevem; em divisão de equipe,
+o item leva `teamName` e cada participante `role` (`CAPTAIN` — exatamente um —, `ATHLETE` ou `STAFF` com `staffRole`).
+`ref` é local ao pedido; `self` é o comprador. Documento é CPF ou passaporte para todos.
 
-1. Evento `PUBLISHED` e inscrições `OPEN`; senão `422 REGISTRATION_CLOSED`.
-2. Valida campos contra o formulário da divisão; menores exigem `guardian` maior de idade; aceites cobrem todos os
-   documentos obrigatórios vigentes, por participante, com `grantedByRef` = responsável quando for menor.
+Processamento, em **uma** transação (DATABASE §5–6; ordem detalhada no ADR-0027):
+
+1. Evento `PUBLISHED` e inscrições `OPEN`; senão `422 REGISTRATION_CLOSED`. Evento já lotado → `409 SOLD_OUT` sem
+   esperar trava.
+2. Valida pessoas (`400 VALIDATION_FAILED`: documento repetido, `ref` desconhecida, comprador menor), responsáveis
+   (menor de 18 exige `guardian` maior; `422 BUSINESS_RULE`), campos contra o formulário da divisão, papéis da equipe e
+   aceites: cada pessoa inscrita aceita cada documento vigente, adulto por si e menor pelo responsável; menor de 12 exige
+   a autorização para menores (sem ela publicada → `MINOR_AUTHORIZATION_MISSING`). Versão antiga → `DOCUMENT_OUTDATED`.
 3. Resolve participantes (§4.3), calcula fatos e avalia elegibilidade da versão vigente da divisão e da categoria.
-   Falha → `422 NOT_ELIGIBLE` com `errors[].reasons`.
-4. Checa duplicidade (PRD RF39) → `409 DUPLICATE_REGISTRATION` sem revelar dados da inscrição existente.
-5. Escolhe o lote vigente, aplica cupom e taxa; o preço enviado pelo cliente não existe no contrato.
-6. Reserva vagas em ordem determinística; falta → `409 SOLD_OUT` (rollback total).
-7. Cria pedido `OPEN`, inscrições `PENDING`, reservas com expiração por `paymentMethodHint`, aceites e histórico.
+   Falha → `422 NOT_ELIGIBLE` com `errors[].reasons`. Sem `categoryId`, a categoria de inscrição é a primeira elegível.
+4. Reserva a linha do evento; checa duplicidade (PRD RF39) → `409 DUPLICATE_REGISTRATION` sem revelar dados da
+   inscrição existente.
+5. Reserva divisão e categoria em ordem determinística, escolhe o lote vigente e o reserva; falta → `409 SOLD_OUT`
+   (rollback total). Aplica cupom (limite por pessoa: `PER_PERSON_LIMIT`) e taxa; o preço enviado pelo cliente não
+   existe no contrato.
+6. Cria pedido `OPEN`, inscrições `PENDING`, reservas com expiração por `paymentMethodHint`, aceites (e o opt-in de
+   marketing como aceite do comprador), histórico e o e-mail "pedido recebido".
+
+Pico de acesso sem conexão livre: `503 SERVICE_UNAVAILABLE` com `Retry-After`; nada foi gravado e o cliente repete com
+a mesma `Idempotency-Key`.
 
 Resposta `201`:
 
@@ -326,7 +340,15 @@ Resposta `201`:
 ```
 
 Pedido de valor total zero (gratuito, cortesia por cupom de 100%) é confirmado na mesma transação: status `PAID`,
-inscrições `CONFIRMED`, sem etapa de pagamento.
+inscrições `CONFIRMED`, sem etapa de pagamento, e o e-mail leva o QR de credenciamento de cada inscrição.
+
+#### 4.1.1. Complemento de equipe
+
+`POST /api/v1/public/orders/{publicToken}/registrations/{code}/members` com `{ participants, people?, consents }` (mesmo
+formato do pedido; `self` é o comprador original). Só para inscrição de equipe `PENDING` ou `CONFIRMED`, até
+`membersDeadline` da divisão (ou o fim das inscrições) → senão `422 BUSINESS_RULE` com `errors[0].code = MEMBERS_DEADLINE_PASSED`. Não aceita novo capitão
+nem passar do tamanho máximo; pessoa já na equipe → `409`; já inscrita em outra equipe da divisão → `409
+DUPLICATE_REGISTRATION`. Regra de equipe ainda não atendida mantém a marca `TEAM_INVALID`. Responde `200` com o pedido.
 
 ### 4.2. Iniciar pagamento
 
@@ -426,7 +448,7 @@ o total nunca é negativo. Lotes, cupons e documentos são auditados com o valor
 
 | Método e rota | Permissão | Notas |
 |---|---|---|
-| `GET /events/{eventId}/registrations` | `registrations.read` | Filtros: `status`, `divisionId`, `categoryId`, `origin`, `checkedIn`, `flag`, período; projeções conforme RBAC §5 |
+| `GET /events/{eventId}/registrations` | `registrations.read` | Cursor (`meta.nextCursor`), `limit`; filtros: `status`, `divisionId`, `q` (nome, equipe, código ou CPF **completo** — busca por hash, nunca parcial); projeções conforme RBAC §5: contato com `read_contact`, documento completo com `read_document` (senão mascarado), valores com `orders.read`; nunca respostas sensíveis ou de saúde. Demais filtros chegam com o check-in (S7) |
 | `GET /registrations/{registrationId}` | `registrations.read` | Evento resolvido pelo recurso |
 | `GET /registrations/by-code/{code}` | `registrations.read` | |
 | `POST /events/{eventId}/registrations` | `registrations.create_manual` | `IK`; `paymentMode: NONE \| MANUAL \| LINK` (gera pedido e link de pagamento) |
@@ -442,8 +464,8 @@ o total nunca é negativo. Lotes, cupons e documentos são auditados com o valor
 | `GET /participants/{id}/sensitive` | `participants.read_sensitive` / `read_health` | Projeções `sensitive` e `health` sob demanda; cada chamada é auditada |
 | `PATCH /participants/{id}` | `participants.update` | `IM`; DTO restrito (RBAC §5) |
 | `GET /participants/{id}/documents/{docId}/download` | `participants.read_health` | MFA; devolve URL assinada de 5 min, nunca o arquivo pela API |
-| `POST /events/{eventId}/exports/participants` | `participants.export` | MFA, `IK`; `{ columns[], filters }` → `202 { exportId }` |
-| `GET /exports/{exportId}` | dono da exportação | `{ status, downloadUrl, expiresAt }` |
+| `POST /events/{eventId}/registrations/export` | `participants.export` | MFA; `{ columns[], status[], divisionId? }` → CSV (`;`, UTF-8 com BOM, fórmulas neutralizadas) na resposta, `X-Row-Count`; coluna fora das projeções do usuário → `403` com `COLUMN_NOT_ALLOWED`; nunca saúde; auditado com colunas, filtros e linhas (ADR-0027) |
+| `POST /events/{eventId}/exports/participants` · `GET /exports/{exportId}` | `participants.export` · dono | **Planejado** para quando houver armazenamento de arquivos: `202 { exportId }`, URL assinada de 24 h |
 
 ### 5.5. Financeiro
 

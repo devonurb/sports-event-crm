@@ -70,4 +70,56 @@ describe('convite de organização', () => {
       }),
     ).toThrow();
   });
+  const orderData = {
+    firstName: 'Maria',
+    eventName: 'Corrida <da Cidade>',
+    eventStartsAt: '2027-05-16T10:00:00.000Z',
+    eventTimezone: 'America/Sao_Paulo',
+    total: '16200',
+    expiresAt: '2027-03-10T13:30:00.000Z',
+    items: JSON.stringify([
+      { code: 'CDC27-004821', division: '10 km', participant: 'Maria S.', team: null },
+      { code: 'CDC27-004822', division: '5 km', participant: 'Lucas S.', team: null },
+    ]),
+  };
+  const orderToken = 'q'.repeat(22);
+
+  it('pedido criado: itens, total, prazo da reserva e link com o token no fragmento', () => {
+    const email = renderEmail({
+      template: 'order_created',
+      data: orderData,
+      secrets: { orderToken },
+      webBaseUrl: 'https://app.example.com',
+    });
+    expect(email.subject).toBe('Pedido recebido: Corrida <da Cidade>');
+    expect(email.text).toContain('R$\u00a0162,00');
+    expect(email.text).toContain('CDC27-004821 · 10 km · Maria S.');
+    expect(email.text).toContain('10 de março de 2027 às 10:30');
+    expect(email.text).toContain(`https://app.example.com/pedido#token=${orderToken}`);
+    expect(email.html).toContain('Corrida &lt;da Cidade&gt;');
+    expect(email.qrCodes).toBeUndefined();
+  });
+
+  it('inscrição confirmada: um QR por inscrição, com o token só no anexo', () => {
+    const checkinToken = 'c'.repeat(22);
+    const email = renderEmail({
+      template: 'registration_confirmed',
+      data: orderData,
+      secrets: {
+        orderToken,
+        checkins: JSON.stringify([
+          { code: 'CDC27-004821', token: checkinToken },
+          { code: 'CDC27-004822', token: 'bad token' },
+        ]),
+      },
+      webBaseUrl: 'https://app.example.com',
+    });
+    expect(email.subject).toBe('Inscrição confirmada: Corrida <da Cidade>');
+    expect(email.qrCodes).toEqual([
+      { cid: 'qr-0@crm', content: checkinToken, label: 'CDC27-004821 · 10 km · Maria S.' },
+    ]);
+    expect(email.html).toContain('src="cid:qr-0@crm"');
+    expect(email.html).not.toContain(checkinToken);
+    expect(email.text).not.toContain(checkinToken);
+  });
 });

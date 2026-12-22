@@ -49,7 +49,7 @@ export interface CouponInput {
 }
 
 export type CouponProblem =
-  'INACTIVE' | 'NOT_STARTED' | 'EXPIRED' | 'EXHAUSTED' | 'MIN_ORDER' | 'NOT_APPLICABLE';
+  'INACTIVE' | 'NOT_STARTED' | 'EXPIRED' | 'EXHAUSTED' | 'MIN_ORDER' | 'NOT_APPLICABLE' | 'PER_PERSON_LIMIT';
 
 export const COUPON_MESSAGES: Record<CouponProblem, string> = {
   INACTIVE: 'Cupom inválido.',
@@ -58,6 +58,7 @@ export const COUPON_MESSAGES: Record<CouponProblem, string> = {
   EXHAUSTED: 'Este cupom já foi usado o máximo de vezes.',
   MIN_ORDER: 'O pedido não atinge o valor mínimo do cupom.',
   NOT_APPLICABLE: 'O cupom não vale para as divisões escolhidas.',
+  PER_PERSON_LIMIT: 'Você já usou este cupom o máximo de vezes permitido.',
 };
 
 export interface FeePolicy {

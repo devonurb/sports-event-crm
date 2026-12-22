@@ -31,6 +31,20 @@ function zodIssues(error: unknown): ProblemFieldError[] {
   }));
 }
 
+const POOL_RETRY_AFTER_SECONDS = 2;
+
+/**
+ * Pico de acesso: nenhuma conexão livre para abrir a transação no prazo (`P2028` do Prisma). Nada foi gravado,
+ * então a resposta é `503` com `Retry-After`, e o cliente repete com a mesma chave de idempotência.
+ */
+function isPoolExhausted(exception: unknown): boolean {
+  const e = exception as { code?: unknown; message?: unknown } | null;
+  return (
+    e?.code === 'P2028' ||
+    (typeof e?.message === 'string' && e.message.includes('Unable to start a transaction in the given time'))
+  );
+}
+
 /**
  * Converte qualquer exceção em Problem Details (RFC 9457, API §2.3).
  * Erros inesperados viram 500 com apenas o `requestId`; o detalhe fica no log (redigido).
@@ -50,8 +64,10 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       this.logger.error({ err: exception, requestId, code: problem.code }, 'Erro não tratado');
     }
 
-    const retryAfter = (exception as { retryAfterSeconds?: unknown } | null)?.retryAfterSeconds;
-    if (problem.status === 429 && typeof retryAfter === 'number')
+    const retryAfter = isPoolExhausted(exception)
+      ? POOL_RETRY_AFTER_SECONDS
+      : (exception as { retryAfterSeconds?: unknown } | null)?.retryAfterSeconds;
+    if ([409, 429, 503].includes(problem.status) && typeof retryAfter === 'number')
       res.setHeader('Retry-After', String(retryAfter));
     res.status(problem.status).type('application/problem+json').json(problem);
   }
@@ -59,6 +75,14 @@ export class ProblemDetailsFilter implements ExceptionFilter {
   private toProblem(exception: unknown, requestId: string): ProblemDetails {
     if (exception instanceof ApiError) {
       return this.build(exception.code, exception.status, requestId, exception.detail, exception.errors);
+    }
+    if (isPoolExhausted(exception)) {
+      return this.build(
+        'SERVICE_UNAVAILABLE',
+        503,
+        requestId,
+        'Muita gente ao mesmo tempo. Tente de novo em instantes: o pedido não foi feito.',
+      );
     }
     if (exception instanceof ZodValidationException) {
       return this.build('VALIDATION_FAILED', 400, requestId, undefined, zodIssues(exception.getZodError()));
