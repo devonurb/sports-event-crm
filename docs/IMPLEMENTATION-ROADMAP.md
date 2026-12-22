@@ -270,7 +270,7 @@ inscritos para o dia do evento.
   `Retry-After` (antes, `500`), e o cliente repete com a mesma chave. Não roda a cada push.
 - S5-12: a plataforma recebe e repassa ao organizador em 2 dias úteis contados da disponibilidade do valor
   (ADR-0028). Riscos regulatórios e fiscais listados no ADR para o jurídico antes do primeiro evento pago.
-- S5-11: Vercel (web estática, API como função em gru1, jobs do worker após cada escrita e por cron) + Neon PG16 em sa-east-1 com papéis sem BYPASSRLS; migrações no build como `crm_migrator`. Pendente: Redis (Upstash), SMTP (Resend), backups/alertas e plano Pro antes de eventos pagos. Ver `docs/DEPLOY.md`.
+- S5-11: Vercel (web estática, API como função em gru1, jobs do worker após cada escrita e por cron) + Neon PG16 em sa-east-1 com papéis sem BYPASSRLS; migrações no build como `crm_migrator`. Redis via Upstash. Pendente: SMTP (Resend), backups/alertas e plano Pro antes de eventos pagos. Ver `docs/DEPLOY.md`.
 
 ### S6 — Pagamentos  → **M3**
 

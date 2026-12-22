@@ -19,7 +19,7 @@ entregue no código: pedido público idempotente com reservas sem overselling (t
 vagas), menores com responsável, equipes com complemento, pedido gratuito confirmado com QR, expiração de reservas no
 worker, e-mails de pedido e confirmação, lista e exportação de inscritos no painel e fluxo de inscrição na web
 (`/e/{slug}/inscricao`, `/pedido`). Recebimento decidido (ADR-0028: a plataforma recebe e repassa em D+2 úteis). Deploy
-(S5-11) na Vercel + Neon (São Paulo), ver `docs/DEPLOY.md`: falta conectar Redis e e-mail. Próximo: S6 (pagamentos). Os documentos abaixo são a especificação que o código segue.
+(S5-11) na Vercel + Neon (São Paulo), ver `docs/DEPLOY.md`: falta conectar o e-mail. Próximo: S6 (pagamentos). Os documentos abaixo são a especificação que o código segue.
 
 | Documento | Conteúdo | Status |
 |---|---|---|

@@ -11,8 +11,8 @@ gera um deploy de produção.
 | API (Nest) | Função `api/index.mjs`, região `gru1` | `/api/*` reescrito para a função; app inicializada uma vez por instância |
 | Jobs do worker | Mesma função | Após cada requisição que grava (`waitUntil`) e no cron `/api/v1/internal/jobs` |
 | Banco | Neon, PG16, `aws-sa-east-1` | Projeto `sports-event-crm`, banco `crm` |
-| Redis | Upstash (Marketplace da Vercel) | **Pendente** |
-| E-mail | Resend via SMTP | **Pendente** |
+| Redis | Upstash (Marketplace da Vercel) | `REDIS_URL` injetada pela integração |
+| E-mail | Resend via SMTP | **Pendente**: sem `SMTP_URL` os e-mails esperam na outbox; a expiração roda normalmente |
 
 A API compila para CommonJS e os pacotes `@crm/*` são ESM; o carregador de funções da Vercel não aceita `require()` de
 ESM, então o build gera `apps/api/dist-serverless/serverless.cjs` com esbuild (`scripts/bundle-serverless.mjs`).
@@ -39,7 +39,7 @@ Sensíveis (não legíveis depois de gravadas): `DATABASE_URL`, `APP_DATABASE_UR
 `ENCRYPTION_KEYS` e `DOCUMENT_HASH_KEYS` foram geradas aleatoriamente e só existem na Vercel. Perdê-las torna ilegíveis
 os dados cifrados e as buscas por CPF: antes de dados reais, guardar uma cópia num cofre fora da Vercel.
 
-Faltam: `REDIS_URL` (`rediss://…`, criada ao conectar o Upstash ao projeto), `SMTP_URL`
+Faltam: `SMTP_URL`
 (`smtps://resend:<API_KEY>@smtp.resend.com:465`) e `MAIL_FROM` (endereço de domínio verificado no Resend).
 
 ## Limites do plano Hobby
