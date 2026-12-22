@@ -268,8 +268,9 @@ inscritos para o dia do evento.
 - S5-10: `ORDER_LOAD_TEST=1` na suíte de integração. 2.000 pedidos simultâneos para 100 vagas → exatamente 100
   reservas e 100 códigos distintos, em cerca de 20 s numa máquina de desenvolvimento; o excesso no pool vira `503` com
   `Retry-After` (antes, `500`), e o cliente repete com a mesma chave. Não roda a cada push.
-- S5-11 e S5-12: dependem do responsável pela conta (infraestrutura de produção e decisão jurídica do modelo de
-  recebimento); não iniciados.
+- S5-12: a plataforma recebe e repassa ao organizador em 2 dias úteis contados da disponibilidade do valor
+  (ADR-0028). Riscos regulatórios e fiscais listados no ADR para o jurídico antes do primeiro evento pago.
+- S5-11: deploy na Vercel (em andamento).
 
 ### S6 — Pagamentos  → **M3**
 

@@ -32,3 +32,4 @@ que **substitui** a anterior, e marque a antiga como `Substituída por ADR-XXXX`
 | [ADR-0025](0025-superficie-publica-por-resolvedor-e-transacao-somente-leitura.md) | Superfície pública por resolvedor `SECURITY DEFINER` e transação somente leitura, com cache que falha aberto | Aceita |
 | [ADR-0026](0026-gateway-asaas.md) | Asaas como gateway de pagamento | Aceita |
 | [ADR-0027](0027-pedido-serializado-pelo-evento.md) | Pedido público serializado pela linha do evento, com regras de inscrição fechadas no S5 | Aceita |
+| [ADR-0028](0028-plataforma-recebe-e-repassa-em-dois-dias-uteis.md) | A plataforma recebe os pagamentos e repassa ao organizador em 2 dias úteis | Aceita |
