@@ -349,7 +349,7 @@ homologação com o gateway em modo sandbox:
 
 | # | Questão | Dono |
 |---|---|---|
-| Q1 | Qual gateway (Pagar.me, Asaas, Mercado Pago, Stripe BR)? Afeta split de repasse, prazo de liquidação e assinatura de webhooks. | Produto + Financeiro |
+| Q1 | ~~Qual gateway (Pagar.me, Asaas, Mercado Pago, Stripe BR)?~~ **Decidido: Asaas** (ADR-0026), em 2026-12-22. | Produto + Financeiro |
 | Q2 | A plataforma é intermediadora de pagamentos (recebe e repassa) ou o organizador recebe direto via subconta? Tem implicações regulatórias e fiscais. | Jurídico |
 | Q3 | Papel LGPD da plataforma por tratamento (operador vs. controlador), especialmente no portal do atleta. | Jurídico |
 | Q4 | Taxa de serviço repassada ao atleta é padrão ou opção do organizador? | Comercial |

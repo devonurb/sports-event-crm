@@ -30,3 +30,4 @@ que **substitui** a anterior, e marque a antiga como `Substituída por ADR-XXXX`
 | [ADR-0023](0023-motor-em-pacote-e-modelos-em-codigo.md) | Motor de modalidades em pacote próprio e modelos servidos do código | Aceita |
 | [ADR-0024](0024-versoes-imutaveis-de-divisao-e-categoria.md) | Versões imutáveis de divisão e categoria, editadas no lugar até a primeira inscrição | Aceita |
 | [ADR-0025](0025-superficie-publica-por-resolvedor-e-transacao-somente-leitura.md) | Superfície pública por resolvedor `SECURITY DEFINER` e transação somente leitura, com cache que falha aberto | Aceita |
+| [ADR-0026](0026-gateway-asaas.md) | Asaas como gateway de pagamento | Aceita |

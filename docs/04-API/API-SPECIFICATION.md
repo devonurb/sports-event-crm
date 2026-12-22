@@ -539,6 +539,7 @@ Prefixo `/api/v1/platform`. Permissões de plataforma (RBAC §8.2), MFA em todas
 | Regra | Detalhe |
 |---|---|
 | Autenticidade | Assinatura HMAC/assimétrica do provedor validada sobre o **corpo bruto**; janela de timestamp de 5 min. Provedor sem assinatura: o evento é tratado como aviso e o estado é buscado na API do provedor. |
+| Asaas (ADR-0026) | Sem HMAC: token fixo no cabeçalho `asaas-access-token`, comparado em tempo constante; todo evento é aviso, e o estado é sempre buscado na API do Asaas antes de qualquer transição. Idempotência pelo `id` do evento. |
 | Rede | Lista de IPs do provedor quando publicada, como camada adicional, nunca como única. |
 | Resposta | `200` em até 2 s depois de gravar em `payment_provider_events`; processamento assíncrono (DATABASE §6.1). Assinatura inválida → `401` sem gravar. |
 | Duplicados | `ON CONFLICT DO NOTHING` → `200`. |

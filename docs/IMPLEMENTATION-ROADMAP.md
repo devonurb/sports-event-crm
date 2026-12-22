@@ -14,7 +14,7 @@ commits, branches e pull requests; as caixas são marcadas conforme o trabalho a
 |---|---|---|
 | Sprint | 2 semanas | — |
 | Equipe | 3 pessoas desenvolvendo (2 full-stack, 1 backend com foco em pagamentos e dados), com apoio pontual de design, jurídico e QA | Com 2 pessoas, some ~50% ao prazo; com 5, os sprints S6 a S9 podem andar em paralelo, mas S0 a S2 não encurtam |
-| Gateway de pagamento | Decidido até o fim do S4 (PRD Q1) | Atraso bloqueia o S6 e tudo que depende de dinheiro |
+| Gateway de pagamento | **Asaas** (ADR-0026); conta sandbox pendente | Sem a conta sandbox, o S6 roda só com o adaptador falso |
 | Modelo de recebimento | Decidido até o fim do S5 (PRD Q2) | Afeta ledger, repasses e contrato |
 | Ferramentas de IA | Usadas na implementação, sempre com revisão humana e testes; os documentos de especificação são o contrato que elas seguem | — |
 
@@ -220,7 +220,9 @@ de vagas.
 - S4-05: superfície pública sem o papel `app_public` (ADR-0025).
 - S4-07: página pública renderizada no cliente em `/e/:slug`; pré-renderização para SEO fica para quando houver CDN
   (ADR-0025). Seleção de eventos no convite segue pendente.
-- S4-09: **pendente — decisão do usuário** (gateway e conta sandbox).
+- S4-09: gateway **Asaas** (ADR-0026). Conta sandbox: a criar pelo responsável da conta; a chave entra como segredo do
+  ambiente no início do S6, junto com a liberação de rede para a API e a documentação do Asaas. Itens marcados
+  "[confirmar no sandbox]" no ADR viram a primeira tarefa do S6-01.
 
 ### S5 — Inscrição e pedido (sem pagamento)  → **M2**
 

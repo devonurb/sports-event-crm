@@ -44,7 +44,7 @@ activities:
         category: identificacao_contato
         protection: documento criptografado por envelope (DEK por organização, ADR-0021) + HMAC versionado para unicidade; a API só devolve o documento mascarado
     retention: enquanto durar o contrato + prazo fiscal; ver SECURITY-LGPD §9
-    shared_with: [gateway de pagamento]
+    shared_with: [gateway de pagamento (Asaas, Brasil)]
 
   - id: event-registration
     name: Inscrição de participantes em eventos
@@ -61,7 +61,7 @@ activities:
       - { table: registrations, columns: [team_name], category: esportivo }
       - { table: registration_answers, columns: [value], category: respostas_formulario, note: campos COMMON e SENSITIVE }
     retention: definida pelo organizador; padrão em SECURITY-LGPD §9
-    shared_with: [gateway de pagamento (nome, documento, e-mail), seguradora quando houver]
+    shared_with: [gateway de pagamento Asaas (nome, documento, e-mail), seguradora quando houver]
 
   - id: health-data
     name: Dados de saúde exigidos pelo regulamento do evento

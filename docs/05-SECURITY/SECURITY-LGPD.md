@@ -211,9 +211,9 @@ Ameaças priorizadas por impacto × probabilidade, com o controle principal. STR
 
 ## 11. Pagamentos e PCI DSS
 
-- Cartão capturado por **campos hospedados ou SDK de tokenização do gateway** no navegador; a API recebe só o token.
-  Meta: enquadramento no questionário PCI DSS mais simples aplicável (SAQ A ou A-EP, conforme a integração do gateway)
-  **[confirmar com o gateway escolhido]**.
+- Cartão pago na **página de cobrança hospedada do Asaas** (`invoiceUrl`, domínio do Asaas): a API nunca recebe PAN
+  nem CVV (ADR-0026). Meta: SAQ A. Se o Asaas oferecer campos hospedados embutíveis, a troca é reavaliada mantendo
+  SAQ A.
 - A página de pagamento carrega o script do gateway apenas do domínio dele, com CSP que permite só essas origens, e
   monitora alterações de scripts nessa página (exigência do PCI DSS 4.0 para páginas de pagamento).
 - Nenhum log, auditoria ou mensagem de erro registra token, PAN, CVV ou dados retornados pelo emissor além do
