@@ -18,8 +18,8 @@ vagas em faixas, elegibilidade e cotação (modelos de futsal e triathlon inclu�
 entregue no código: pedido público idempotente com reservas sem overselling (testado com 2.000 tentativas para 100
 vagas), menores com responsável, equipes com complemento, pedido gratuito confirmado com QR, expiração de reservas no
 worker, e-mails de pedido e confirmação, lista e exportação de inscritos no painel e fluxo de inscrição na web
-(`/e/{slug}/inscricao`, `/pedido`). Faltam o deploy de produção do piloto (S5-11) e a decisão do modelo de recebimento
-(S5-12). Próximo: S6 (pagamentos). Os documentos abaixo são a especificação que o código segue.
+(`/e/{slug}/inscricao`, `/pedido`). Recebimento decidido (ADR-0028: a plataforma recebe e repassa em D+2 úteis). Deploy
+(S5-11) na Vercel + Neon (São Paulo), ver `docs/DEPLOY.md`: falta conectar Redis e e-mail. Próximo: S6 (pagamentos). Os documentos abaixo são a especificação que o código segue.
 
 | Documento | Conteúdo | Status |
 |---|---|---|
