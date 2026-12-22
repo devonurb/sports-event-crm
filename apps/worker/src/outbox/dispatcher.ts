@@ -43,6 +43,19 @@ export function backoffMs(attempts: number): number {
  * Entrega "pelo menos uma vez": se o processo cair entre o envio e o COMMIT, o e-mail sai de novo.
  * Os logs trazem só id, modelo e resultado: nunca destinatário nem conteúdo.
  */
+/**
+ * Motivo da falha seguro para banco e log: a classe do erro e, de erros do nodemailer, o código (EAUTH, EENVELOPE,
+ * ECONNECTION...) e o código de resposta SMTP. Nunca a mensagem, que pode ecoar o destinatário.
+ */
+export function failureReason(err: unknown): string {
+  if (!(err instanceof Error)) return 'Error';
+  const { code, responseCode } = err as { code?: unknown; responseCode?: unknown };
+  const parts = [err.name];
+  if (typeof code === 'string' && /^[A-Z_]{2,32}$/.test(code)) parts.push(code);
+  if (typeof responseCode === 'number' && Number.isInteger(responseCode)) parts.push(String(responseCode));
+  return parts.join(' ');
+}
+
 export class OutboxDispatcher {
   private readonly clock: (() => Date) | undefined;
 
@@ -129,8 +142,7 @@ export class OutboxDispatcher {
       const permanent =
         err instanceof UnknownTemplateError || /Texto cifrado|token ausente/.test(String(err));
       const giveUp = permanent || attempts >= this.options.maxAttempts;
-      // Só a classe do erro vai para o banco: mensagens de SMTP podem ecoar o destinatário.
-      const reason = err instanceof Error ? err.name : 'Error';
+      const reason = failureReason(err);
       await client.query(
         `UPDATE notifications
             SET attempts = $2, last_error = $3,
