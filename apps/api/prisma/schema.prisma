@@ -9,7 +9,9 @@
 // Ids: UUID v7 gerados pela aplicação.
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  // rhel-openssl-3.0.x: funções Node da Vercel (S5-11).
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {

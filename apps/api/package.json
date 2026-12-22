@@ -54,5 +54,8 @@
   "files": [
     "dist",
     "prisma"
-  ]
+  ],
+  "exports": {
+    "./serverless": "./dist/serverless.js"
+  }
 }

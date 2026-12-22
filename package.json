@@ -31,5 +31,8 @@
       "deepmerge-ts@<8.0.0": "^8.0.0",
       "@nestjs/cli>glob": "^14.0.6"
     }
+  },
+  "dependencies": {
+    "@vercel/functions": "^4.0.7"
   }
 }
