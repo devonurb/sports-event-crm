@@ -9,7 +9,8 @@ import { ReservationExpiry } from './reservations/expiry.js';
 interface Jobs {
   logger: Logger;
   pool: pg.Pool;
-  dispatcher: OutboxDispatcher;
+  /** Ausente enquanto o SMTP não está configurado: os e-mails esperam na outbox. */
+  dispatcher?: OutboxDispatcher;
   expiry: ReservationExpiry;
 }
 
@@ -18,17 +19,28 @@ let lastExpiry = 0;
 
 function init(): Jobs {
   if (jobs) return jobs;
-  const config = loadWorkerConfig(process.env);
-  const logger = pino({ level: config.logLevel, base: { service: 'worker' } });
+  const logger = pino({ level: process.env.LOG_LEVEL ?? 'info', base: { service: 'worker' } });
+  let config: ReturnType<typeof loadWorkerConfig> | undefined;
+  try {
+    config = loadWorkerConfig(process.env);
+  } catch (err) {
+    // A mensagem cita só o nome da variável. A expiração de reservas precisa apenas do banco e segue rodando.
+    logger.warn({ err: err instanceof Error ? err.message : 'erro' }, 'jobs: e-mails desativados');
+  }
+  const databaseUrl = config?.databaseUrl ?? process.env.WORKER_DATABASE_URL;
+  if (!databaseUrl?.startsWith('postgresql://')) {
+    throw new Error('Variável de ambiente inválida: WORKER_DATABASE_URL');
+  }
   // Uma conexão por instância serverless: os jobs rodam um de cada vez.
-  const pool = createPool(config.databaseUrl, 1);
+  const pool = createPool(databaseUrl, 1);
   pool.on('error', (err) => logger.error({ err: err.message }, 'jobs: erro em conexão ociosa do banco'));
-  const mailer = new SmtpMailer(config.smtpUrl, config.mailFrom);
-  const dispatcher = new OutboxDispatcher(pool, mailer, logger, {
-    keyring: config.keyring,
-    webBaseUrl: config.webBaseUrl,
-    maxAttempts: config.maxAttempts,
-  });
+  const dispatcher = config
+    ? new OutboxDispatcher(pool, new SmtpMailer(config.smtpUrl, config.mailFrom), logger, {
+        keyring: config.keyring,
+        webBaseUrl: config.webBaseUrl,
+        maxAttempts: config.maxAttempts,
+      })
+    : undefined;
   jobs = { logger, pool, dispatcher, expiry: new ReservationExpiry(pool, logger) };
   return jobs;
 }
@@ -43,13 +55,20 @@ let running: Promise<void> = Promise.resolve();
  */
 export function runJobs(opts: { force?: boolean } = {}): Promise<void> {
   running = running.then(async () => {
-    const { logger, dispatcher, expiry } = init();
+    let current: Jobs;
+    try {
+      current = init();
+    } catch (err) {
+      process.stderr.write(`jobs: falha ao iniciar: ${err instanceof Error ? err.message : 'erro'}\n`);
+      return;
+    }
+    const { logger, dispatcher, expiry } = current;
     try {
       if (opts.force || Date.now() - lastExpiry >= 30_000) {
         lastExpiry = Date.now();
         await expiry.runOnce();
       }
-      while ((await dispatcher.runOnce(20)) === 20) {
+      while (dispatcher && (await dispatcher.runOnce(20)) === 20) {
         // fila cheia: continua até esvaziar
       }
     } catch (err) {
